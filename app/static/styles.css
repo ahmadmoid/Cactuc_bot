@@ -10,3 +10,30 @@ body[data-skin="emerald"] .primary{background:linear-gradient(120deg,#a9d7a4,#4d
 body[data-skin="midnight"]{--gold:#b9c8dc;background:radial-gradient(ellipse at 50% -10%,#303c50,#101319 64%)}
 body[data-skin="midnight"] .panel{background:linear-gradient(145deg,#273244,#151b25 75%);border-color:#586d8d}
 body[data-skin="midnight"] .primary{background:linear-gradient(120deg,#c4d1e3,#687fa4)}
+
+/* V3: one clean play surface, compact brand and a larger board. */
+#gamePanel.panel{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0!important}
+#gamePanel .game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px}
+#gamePanel .game-head h2{font-size:clamp(18px,4.5vw,24px);margin:2px 0 4px}
+#gamePanel .game-head .eyebrow{font-size:9px;letter-spacing:1.4px}
+#gamePanel .players-line{margin:7px 2px 8px}
+#gamePanel .board-wrap{width:100%;max-width:none;margin:0 auto;padding:2px;border:5px solid #4a3522;border-radius:17px;background:linear-gradient(145deg,#236e4c,#102e23);box-shadow:0 9px 24px #0008,inset 0 0 18px #07140f;overflow:hidden}
+#gamePanel .board-wrap.theme-onyx{background:linear-gradient(145deg,#535961,#17191d);border-color:#30353d}
+#gamePanel .board-wrap.theme-emerald{background:linear-gradient(145deg,#2c845b,#123b2a);border-color:#174a32}
+#gamePanel .board-wrap.theme-wood{background:linear-gradient(145deg,#bd9256,#644225);border-color:#654321}
+#gamePanel .game-bottom{margin:7px 3px 0;min-height:42px}
+#gamePanel .game-bottom .notice{font-size:clamp(13px,3.5vw,16px);margin:3px 0}
+#gamePanel .personal-music{gap:4px}
+#gamePanel .personal-music button{width:38px;height:36px;padding:4px;font-size:15px}
+.point.destination{fill:#b6efb7;stroke:#eaffd9;stroke-width:7;filter:drop-shadow(0 0 8px #79e79a)}
+.point.capture-target{fill:#ffb5a9;stroke:#ffe0d8;stroke-width:7;filter:drop-shadow(0 0 8px #ff695c)}
+.point.selected{stroke:#fff;stroke-width:12;filter:drop-shadow(0 0 9px #fff)}
+#gamePanel .icon-btn{flex:0 0 42px;width:42px;height:42px}
+@media(max-width:380px){#gamePanel .board-wrap{border-width:4px;border-radius:14px}#gamePanel .players-line{gap:4px}#gamePanel .player-chip{font-size:10px}#gamePanel .game-bottom .notice{font-size:12px}}
+@supports selector(body:has(#gamePanel:not(.hidden))){
+ body:has(#gamePanel:not(.hidden)) .topbar{margin:0 2px 7px;gap:8px}
+ body:has(#gamePanel:not(.hidden)) .topbar .logo{font-size:23px}
+ body:has(#gamePanel:not(.hidden)) .topbar .brand{font-size:18px;letter-spacing:3px}
+ body:has(#gamePanel:not(.hidden)) .topbar .tagline{font-size:8px;letter-spacing:1.5px}
+ body:has(#gamePanel:not(.hidden)) .app-shell{padding-top:8px}
+}
