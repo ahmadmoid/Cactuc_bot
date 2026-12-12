@@ -509,6 +509,7 @@ async def me(request: Request):
     user, profile = current_user(request, require_profile=False)
     return {
         "profile": profile,
+        "display_name": telegram_display_name(user, profile),
         "preferences": db.get_preferences(user["id"]),
         "photo_url": user.get("photo_url", ""),
         "admin": int(user["id"]) == settings.admin_id,
