@@ -72,3 +72,37 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .rules-card h3{margin:0 0 7px;color:#ffd5e1;font-size:17px}
 .rules-card p{margin:0;color:#e1cbd4;font-size:13px;line-height:1.9}
 footer{color:#c18b9e;letter-spacing:1.5px}
+
+
+/* Restored CACTUC purple-neon Nah Ragak skin. Typing Race assets are separate. */
+body{background:radial-gradient(ellipse at 15% 8%,#351044 0%,transparent 48%),radial-gradient(ellipse at 90% 20%,#102d60 0%,transparent 52%),#070711!important;background-attachment:fixed!important}
+body:before{opacity:.52;background-image:radial-gradient(2px 2px at 12% 18%,#fff 55%,transparent 60%),radial-gradient(1.5px 1.5px at 74% 23%,#d9a7ff 55%,transparent 60%),radial-gradient(2px 2px at 38% 66%,#74d9ff 55%,transparent 60%),radial-gradient(1px 1px at 88% 79%,#fff 55%,transparent 60%),radial-gradient(1.5px 1.5px at 20% 88%,#b56bff 55%,transparent 60%)}
+.topbar .brand{color:#f3e6ff;text-shadow:0 0 16px #b65cff,0 0 28px #397dff}
+.topbar .tagline{color:#d9b7ff}
+.panel{background:linear-gradient(145deg,rgba(31,19,51,.94),rgba(9,12,30,.96) 78%)!important;border-color:rgba(178,105,255,.62)!important;box-shadow:0 18px 46px #000a,inset 0 1px 0 #ffffff18!important}
+h1,h2{color:#ead5ff}
+.eyebrow{color:#a9dfff}
+.icon-btn{background:linear-gradient(145deg,#2b1b46,#101d3b);color:#e8caff;border-color:#a75df0;box-shadow:0 0 13px #963fff44}
+.primary{background:linear-gradient(115deg,#b93cff,#4d6cff)!important;color:#fff!important;box-shadow:0 0 20px #8e42ff55!important}
+.secondary{background:linear-gradient(130deg,#1d294c,#241538)!important;color:#f3eaff!important;border-color:#8f58c8!important}
+.ghost{color:#d9b9ff}
+#nahRagakMenu .panel,#nahRagakMenu{background:transparent}
+#nahRagakMenu.panel{background:linear-gradient(145deg,rgba(34,22,54,.94),rgba(10,14,34,.96))!important;border-color:#9c63d8!important}
+#gamePanel .game-head h2{color:#ead5ff}
+#gamePanel .game-head .eyebrow{color:#8edbff}
+#gamePanel .players-line{color:#eadfff}
+#gamePanel .player-chip{color:#f2e9ff}
+#gamePanel .player-chip b{color:#b8c8ff}
+#gamePanel .vs{color:#6de4ff}
+#gamePanel .board-wrap{background:linear-gradient(145deg,#17254a,#120d28)!important;border:5px solid #8f4be0!important;box-shadow:0 0 22px #8b39d855,inset 0 0 24px #050817!important}
+#gamePanel .board-line{stroke:#a64dff!important;stroke-width:8}
+#gamePanel .point{stroke:#1a1230!important}
+#gamePanel .point.empty{fill:#f0dfff!important;stroke:#37204c!important}
+#gamePanel .center-bowl{fill:#090a1a!important;stroke:#a64dff!important}
+#gamePanel .center-text{fill:#f2d8ff!important}
+#gamePanel .tray-label{fill:#d9c7ff!important}
+#gamePanel .personal-music{color:#d8c5ff}
+#gamePanel .personal-music button{background:linear-gradient(145deg,#2b1745,#12254a)!important;color:#f4e6ff!important;border:1px solid #a85cff!important;box-shadow:0 0 12px #8b3be944}
+.result-player{background:linear-gradient(145deg,#1c1632,#10152b)!important;border-color:#8f58c8!important}
+.result-player.winner{border-color:#d7a6ff!important;box-shadow:0 0 22px #a54dff33!important}
+footer{color:#c9a8e8!important}
