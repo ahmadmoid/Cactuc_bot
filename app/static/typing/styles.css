@@ -33,3 +33,10 @@ body:before{content:"";position:fixed;inset:-30%;pointer-events:none;background:
 }
 .next-round-notice[hidden]{display:none}
 @keyframes nextNoticePulse{from{opacity:.78;transform:scale(.995)}to{opacity:1;transform:scale(1)}}
+
+/* Grand-finale celebration */
+.confetti-layer{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none;display:none}
+.confetti-layer.confetti-active{display:block}
+.confetti-piece{position:absolute;left:var(--x);top:-48px;font-size:clamp(17px,5vw,28px);opacity:0;filter:drop-shadow(0 2px 5px #0008);animation:confettiFall var(--duration) cubic-bezier(.2,.65,.35,1) var(--delay) forwards}
+@keyframes confettiFall{0%{opacity:0;transform:translate3d(0,-30px,0) rotate(0)}8%{opacity:1}100%{opacity:0;transform:translate3d(var(--drift),110vh,0) rotate(var(--spin))}}
+@media(prefers-reduced-motion:reduce){.confetti-piece{animation-duration:1s}}
