@@ -1,10 +1,10 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();}
-document.body.dataset.skin=["bronze","emerald","midnight"][Math.floor(Math.random()*3)];
+document.body.dataset.skin="violet";
 const $=id=>document.getElementById(id),initData=tg?.initData||"";
 const screens=["home","settings","friendPanel","gamePanel","guide","profileGate","resultPanel"];
 let profile=null,photoUrl="",isAdmin=false,adminId=0,botUsername="",gameId=null,roomCode=null,roomRole=0,gameMode="bot",state=null,selected=null,poller=null;
-let prefs={board_theme:"wood",piece_theme:"green_blue",music_enabled:true},sharedSettings=null,avatars=["",""],players=["سبز","آبی"],musicOn=false,audioCtx=null,musicTimer=null,pendingInvite=null;
+let prefs={board_theme:"wood",piece_theme:"green_blue",music_enabled:true},sharedSettings=null,avatars=["",""],players=["سبز","آبی"],musicOn=false,audioCtx=null,musicTimer=null,pendingInvite=null,dragSource=null,dragTrayOwner=null,suppressBoardClick=false;
 function show(id){screens.forEach(x=>$(x)?.classList.toggle("hidden",x!==id));}
 function setMsg(t){$("homeMessage").textContent=t||"";}
 async function api(path,method="GET",body=null){const r=await fetch(path,{method,headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:body===null?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({detail:"پاسخ سرور قابل خواندن نیست."}));if(!r.ok)throw new Error(d.detail||"خطای ارتباط با سرور");return d;}
@@ -36,7 +36,7 @@ function startPolling(){stopPolling();poller=setInterval(async()=>{try{if(gameMo
 function stopPolling(){if(poller){clearInterval(poller);poller=null;}}
 $("exitGame").onclick=()=>{stopPolling();stopMusic();show("home");};
 function boardPoint(i){const ring=Math.floor(i/8),j=i%8;const c=[[[65,65],[350,65],[635,65],[635,350],[635,635],[350,635],[65,635],[65,350]],[[160,160],[350,160],[540,160],[540,350],[540,540],[350,540],[160,540],[160,350]],[[255,255],[350,255],[445,255],[445,350],[445,445],[350,445],[255,445],[255,350]]];return c[ring][j];}
-function pieceColors(){const t=(gameMode==="friend"&&sharedSettings?sharedSettings.piece_theme:prefs.piece_theme);return t==="gold_silver"?["#d9ad43","#bfc5ce"]:t==="red_white"?["#9f3038","#eee8db"]:["#24965c","#277bd1"];}
+function pieceColors(){const t=(gameMode==="friend"&&sharedSettings?sharedSettings.piece_theme:prefs.piece_theme);return t==="gold_silver"?["#e7bd62","#d5deef"]:t==="red_white"?["#ff557f","#f1eaff"]:["#b45cff","#36d9ef"];}
 function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://www.w3.org/2000/svg";const el=(tag,attrs,parent=svg)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));parent.appendChild(n);return n;};
  [[65,65,570],[160,160,380],[255,255,190]].forEach(([x,y,w])=>el("rect",{x,y,width:w,height:w,rx:2,class:"board-line"}));
  [[350,65,350,255],[635,350,445,350],[350,635,350,445],[65,350,255,350]].forEach(a=>el("line",{x1:a[0],y1:a[1],x2:a[2],y2:a[3],class:"board-line"}));
@@ -48,9 +48,9 @@ function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://w
  el("text",{x:350,y:355,class:"center-text"}).textContent="گردو";
  // Remaining pieces stay in each player's own side tray, within the board frame.
  const remaining=[9-state.placed[0],9-state.placed[1]];
- el("text",{x:15,y:185,class:"tray-label"}).textContent="سبز";el("text",{x:685,y:185,class:"tray-label"}).textContent="آبی";
- for(let p=0;p<2;p++){const x=p===0?15:685;for(let n=0;n<remaining[p];n++){const y=220+n*31;el("circle",{cx:x,cy:y,r:10.5,fill:colors[p],stroke:"#17120c","stroke-width":2.8,class:"piece"});}}
+ el("text",{x:15,y:185,class:"tray-label"}).textContent=state.names?.[0]||"بازیکن ۱";el("text",{x:685,y:185,class:"tray-label"}).textContent=state.names?.[1]||"بازیکن ۲";
  const me=gameMode==="bot"?0:roomRole;
+ for(let p=0;p<2;p++){const x=p===0?15:685;for(let n=0;n<remaining[p];n++){const y=220+n*31;const token=el("circle",{cx:x,cy:y,r:10.5,fill:colors[p],stroke:"#17120c","stroke-width":2.8,class:"piece tray-piece"});token.addEventListener("pointerdown",e=>{if(state.phase==="placing"&&state.turn===me&&p===me){dragTrayOwner=p;e.preventDefault();}});}}
  const legal=new Set((state.legal_moves||[]).filter(m=>Array.isArray(m)).map(m=>m[1]));
  const captureTargets=new Set(state.capture_options||[]);
  for(let i=0;i<24;i++){
@@ -63,9 +63,28 @@ function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://w
    el("circle",{cx:x,cy:y,r:19,class:cls});
   }
   const hit=el("circle",{cx:x,cy:y,r:34,fill:"transparent",style:"cursor:pointer;touch-action:manipulation"});
-  hit.addEventListener("pointerdown",()=>{if(state.phase==="moving"&&!state.pending_capture&&p===me){selected=i;render();}});
-  
-  hit.addEventListener("click",()=>pointClick(i));
+  hit.addEventListener("pointerdown",()=>{if(state.phase==="moving"&&!state.pending_capture&&p===me){dragSource=i;}});
+  hit.addEventListener("click",()=>{if(suppressBoardClick){suppressBoardClick=false;return;}pointClick(i);});
+ }
+ if(!svg.dataset.dragBound){
+  svg.dataset.dragBound="1";
+  svg.addEventListener("pointerup",e=>{
+   if(dragSource===null&&dragTrayOwner===null)return;
+   const source=dragSource,owner=dragTrayOwner;dragSource=null;dragTrayOwner=null;
+   const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+   const local=pt.matrixTransform(svg.getScreenCTM().inverse());
+   let target=-1,best=Infinity;
+   for(let k=0;k<24;k++){const [bx,by]=boardPoint(k),dist=Math.hypot(local.x-bx,local.y-by);if(dist<best){best=dist;target=k;}}
+   if(best>48)return;
+   suppressBoardClick=true;
+   if(owner!==null&&state.phase==="placing"&&owner===(gameMode==="bot"?0:roomRole)&&state.board[target]===null){sendAction({type:"place",to:target});return;}
+   if(source!==null&&state.phase==="moving"&&!state.pending_capture){
+    if(source===target){selected=source;render();return;}
+    if((state.legal_moves||[]).some(m=>m[0]===source&&m[1]===target)){selected=null;sendAction({type:"move",from:source,to:target});}
+    else{selected=source;render();$("gameMessage").textContent="این حرکت مجاز نیست؛ یک خانه متصل را انتخاب کن.";}
+   }
+  });
+  svg.addEventListener("pointercancel",()=>{dragSource=null;dragTrayOwner=null;});
  }
  const boardTheme=gameMode==="friend"&&sharedSettings?sharedSettings.board_theme:prefs.board_theme;$("boardWrap").className=`board-wrap theme-${boardTheme}`;
 }
