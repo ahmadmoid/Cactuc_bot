@@ -1,17 +1,21 @@
 services:
   - type: web
-    name: cactuc-game
+    name: cactuc-bot
     runtime: python
-    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    plan: starter
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
       - key: BOT_TOKEN
         sync: false
       - key: BOT_USERNAME
         sync: false
       - key: PUBLIC_BASE_URL
         sync: false
-      - key: ABOUT_TEXT
-        value: "به Cactuc خوش آمدید؛ بازی نه‌رگک هراتی"
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data
