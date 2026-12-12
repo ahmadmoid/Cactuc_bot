@@ -386,8 +386,8 @@ async def type_start_room(code: str, request: Request):
     room["sentence"] = sentence
     room["phase"] = "playing"
     room["round_number"] = 1
-    room["started_at"] = time.time() + 3  # synchronized 3-second ready countdown
-    room["deadline"] = room["started_at"] + 30
+    room["started_at"] = time.time() + 6  # synchronized 6-second ready countdown
+    room["deadline"] = room["started_at"] + 20
     room["expires_at"] = room["deadline"] + 30
 
     return type_response(room, user["id"])
@@ -429,12 +429,9 @@ async def type_progress(code: str, request: Request):
     player["round_chars"] = correct
     player["round_score"] = correct
 
-    if bool(data.get("finished")) or typed == target:
-        player["finished"] = True
-        player["progress"] = min(100, progress)
-
-    if all(item.get("finished") for item in room["players"].values()):
-        type_finish(room)
+    # Completing the sentence does not end the round. The shared 20-second
+    # deadline is authoritative for every player in the room.
+    player["finished"] = False
 
     return type_response(room, user["id"])
 
@@ -449,7 +446,7 @@ async def type_next_round(code: str, request: Request):
     if room["phase"] != "finished":
         raise HTTPException(409, "مرحله فعلی هنوز تمام نشده است")
 
-    if room.get("round_number", 1) >= 10:
+    if room.get("round_number", 1) >= 6:
         room["phase"] = "tournament_finished"
         room["finished_at"] = time.time()
         room["expires_at"] = time.time() + 600
@@ -464,12 +461,12 @@ async def type_next_round(code: str, request: Request):
     used.append(sentence)
     room["used_sentences"] = used
 
-    now = time.time() + 3
+    now = time.time() + 6
     room["round_number"] = room.get("round_number", 1) + 1
     room["sentence"] = sentence
     room["phase"] = "playing"
     room["started_at"] = now
-    room["deadline"] = now + 30
+    room["deadline"] = now + 20
     room["expires_at"] = room["deadline"] + 180
     for player in room["players"].values():
         player.update({
