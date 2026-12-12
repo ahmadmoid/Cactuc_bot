@@ -98,11 +98,26 @@ def telegram_user(request: Request):
     return user
 
 
+def telegram_display_name(user, profile=None):
+    """Use the Telegram account name; no manual profile registration is required."""
+    if profile and profile.get("display_name"):
+        return profile["display_name"]
+    parts = [str(user.get("first_name") or "").strip(),
+             str(user.get("last_name") or "").strip()]
+    name = " ".join(part for part in parts if part).strip()
+    if not name:
+        name = str(user.get("username") or "بازیکن").strip()
+    return name[:32] or "بازیکن"
+
+
 def current_user(request: Request, require_profile=True):
     user = telegram_user(request)
     profile = db.get_profile(user["id"])
+    # Create a default profile from the Telegram account name on first use.
+    # This preserves the existing profile/preferences system without a gate.
     if require_profile and not profile:
-        raise HTTPException(403, "ابتدا پروفایل خود را بساز.")
+        db.create_profile(user["id"], telegram_display_name(user))
+        profile = db.get_profile(user["id"])
     return user, profile
 
 
@@ -245,7 +260,7 @@ def type_state(room: Dict[str, Any], user_id: int):
         "invite_url": room["invite_url"],
         "remaining": remaining,
         "round_number": room.get("round_number", 1),
-        "rounds_total": 10,
+        "rounds_total": 6,
         "round_history": room.get("round_history", []),
         "final_results": final_results if room["phase"] == "tournament_finished" else [],
     }
@@ -506,7 +521,7 @@ async def telegram_webhook(
 
 @app.get("/api/me")
 async def me(request: Request):
-    user, profile = current_user(request, require_profile=False)
+    user, profile = current_user(request, require_profile=True)
     return {
         "profile": profile,
         "display_name": telegram_display_name(user, profile),
@@ -695,7 +710,7 @@ async def create_room(request: Request):
     invite = (
         f"https://t.me/{settings.bot_username}?start=join_{code}"
         if settings.bot_username
-        else f"{settings.public_base_url}/?room={code}"
+        else f"{settings.public_base_url.rstrip('/')}/?room={code}"
     )
 
     return {
