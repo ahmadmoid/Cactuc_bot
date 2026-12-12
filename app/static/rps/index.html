@@ -1,1 +1,49 @@
-
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b18"><title>CACTUC · سنگ کاغذ قیچی</title>
+<link rel="stylesheet" href="/static/rps/styles.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="ambient red"></div><div class="ambient blue"></div>
+<main class="app">
+<header class="top">
+<button class="round-btn" id="backBtn" aria-label="بازگشت">‹</button>
+<div class="brand"><span class="brand-mark">✦</span><b>CACTUC</b><small>ARENA · PARTY GAMES</small></div>
+<button class="round-btn" id="refreshBtn" aria-label="تازه‌سازی">↻</button>
+</header>
+<section class="hero"><div class="eyebrow">✦ بازی گروهی آنلاین</div><h1>سنگ <i>·</i> کاغذ <i>·</i> قیچی</h1><p>رفیق‌هایت را دعوت کن؛ قهرمان میدان شو!</p></section>
+<section id="lobby" class="panel">
+<div class="section-title"><h2>ورود به میدان</h2><small>۲ تا ۱۰ بازیکن</small></div>
+<button class="primary-btn" id="createBtn">✦ ساخت اتاق جدید</button>
+<div class="join-row"><input id="roomInput" maxlength="6" placeholder="کد اتاق را وارد کن"><button class="secondary-btn" id="joinBtn">ورود به اتاق</button></div>
+<p class="muted" id="lobbyMsg">برای دعوت دوستان، اول یک اتاق بساز.</p>
+</section>
+<section id="game" class="hidden">
+<div class="room-card"><div><small>کد اتاق دوستان</small><strong id="roomCode">------</strong></div><div class="room-meta"><span class="live-dot"></span><span id="playerCount">۰ بازیکن</span></div><button class="mini-btn" id="inviteBtn">دعوت +</button></div>
+<div class="players" id="players"></div>
+<div class="arena-card">
+<div class="round-line"><span id="roundLabel">آماده شروع</span><span class="status-pill" id="phaseLabel">اتاق انتظار</span></div>
+<h2 id="prompt">منتظر دوستانت هستیم!</h2><p class="sub" id="hint">میزبان بعد از ورود حداقل دو نفر، بازی را شروع می‌کند.</p>
+<div class="choices" id="choices">
+<button class="choice rock" data-choice="rock"><span class="hand">✊</span><b>سنگ</b><small>ROCK</small></button>
+<button class="choice paper" data-choice="paper"><span class="hand">✋</span><b>کاغذ</b><small>PAPER</small></button>
+<button class="choice scissors" data-choice="scissors"><span class="hand">✌️</span><b>قیچی</b><small>SCISSORS</small></button>
+</div>
+<div class="timer-wrap"><div class="timer-track"><span id="timerBar"></span></div><div class="timer"><small>زمان انتخاب</small><strong id="timer">۱۵</strong><small>ثانیه</small></div></div>
+<div class="selection-note" id="selectionNote">برای شروع منتظر میزبان بمان.</div>
+<button class="primary-btn hidden" id="startBtn">شروع دور اول ✦</button>
+<button class="primary-btn hidden" id="lockBtn" disabled>قفل انتخاب من ✦</button>
+<button class="primary-btn hidden" id="nextBtn">شروع دور بعدی ➜</button>
+</div>
+<div class="result-card hidden" id="resultCard"><div class="result-emblem">⚡</div><small id="resultRound">نتیجه دور</small><h2 id="resultTitle">نتیجه آماده است!</h2><p id="resultText"></p><div class="result-grid" id="resultGrid"></div></div>
+<div class="penalty-card hidden" id="penaltyCard"><div class="penalty-icon">🤡</div><small>چالش بازنده</small><h2>جریمه خنده‌دار تو!</h2><p id="penaltyText"></p><div class="penalty-actions"><button class="secondary-btn" id="donePenalty">انجام دادم 😂</button><button class="text-btn" id="skipPenalty">رد کردن چالش</button></div><small class="muted">چالش‌ها اختیاری و بی‌خطر هستند.</small></div>
+</section>
+<section class="rank-panel hidden" id="rankPanel"><div class="section-title"><h2>🏆 رتبه‌بندی اتاق</h2><small>امتیاز مسابقه</small></div><div id="rankList"></div></section>
+<footer><span>CACTUC ORIGINAL MINI GAME</span><span>✦ RED / BLUE NEON ✦</span></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="/static/rps/app.js"></script>
+</body></html>
