@@ -2,12 +2,12 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#090510"><title>CACTUC — دو‌رگک هراتی</title>
+<meta name="theme-color" content="#100712"><title>CACTUC — دو‌رگک هراتی</title>
 <link rel="stylesheet" href="/static/styles.css"><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div class="app-shell">
-<header class="topbar"><div class="brand-wrap"><div class="brand">CACTUC <span class="brand-mark">✦</span></div><div class="tagline">HERATI NAH RAGAK · دو‌رگک</div></div><button id="settingsBtn" class="icon-btn" aria-label="تنظیمات">⚙</button></header>
+<header class="topbar"><div class="brand-wrap"><div class="brand">CACTUC <span class="brand-mark">✦</span></div><div class="tagline">نه‌رگک هراتی</div></div><button id="settingsBtn" class="icon-btn" aria-label="تنظیمات">⚙</button></header>
 <section id="profileGate" class="panel gate-panel hidden">
   <div class="eyebrow">WELCOME TO THE ARENA</div><div class="gate-symbol">✦</div><h1>ورود به میدان</h1>
   <p class="muted">برای شروع بازی، نام نمایشی خود را یک‌بار ثبت کن. ❤️</p>
@@ -15,7 +15,7 @@
   <button id="profileSave" class="primary full">ساخت پروفایل و ادامه</button><p id="profileError" class="error notice"></p>
 </section>
 <section id="home" class="panel home-panel hidden">
-  <div class="home-brand"><div class="home-orbit">🌵</div><div class="eyebrow">CACTUC ORIGINAL GAME</div><h1>دو‌رگک</h1><p class="muted">بازی اصیل هراتی · ۱۸ مهره · دو بازیکن</p></div>
+  <div class="home-brand"><div class="home-orbit">🌵</div><div class="eyebrow">CACTUC · بازی اصیل هراتی</div><h1>دو‌رگک</h1><p class="muted">بازی دو‌رگک · ۱۸ مهره · دو بازیکن</p></div>
   <div class="home-actions">
     <button id="botBtn" class="primary action-card"><span class="action-icon">♟</span><span><b>تمرین با ربات</b><small>هوش مصنوعی کاکتوس</small></span><i>‹</i></button>
     <button id="friendBtn" class="secondary action-card"><span class="action-icon">♧</span><span><b>بازی با دوست</b><small>دعوت و رقابت آنلاین</small></span><i>‹</i></button>
@@ -27,8 +27,8 @@
 </section>
 <section id="settings" class="panel modal settings-panel hidden">
   <div class="section-head"><div><div class="eyebrow">PERSONALIZE YOUR GAME</div><h2>تنظیمات</h2></div><button id="closeSettings" class="icon-btn" aria-label="بستن">✕</button></div>
-  <label>تم تخته<select id="boardTheme"><option value="wood">بنفش نئونی</option><option value="onyx">مشکی کریستالی</option><option value="emerald">آبی یخی</option></select></label>
-  <label>رنگ مهره‌ها<select id="pieceTheme"><option value="green_blue">فیروزه‌ای و یاقوتی</option><option value="gold_silver">طلایی و نقره‌ای</option><option value="red_white">قرمز و سفید</option></select></label>
+  <label>تم تخته<select id="boardTheme"><option value="wood">قرمز و سبز</option><option value="onyx">گلابی و نارنجی</option><option value="emerald">بنفش و سیاه</option></select></label>
+  <label>رنگ مهره‌ها<select id="pieceTheme"><option value="green_blue">آبی و قرمز</option><option value="gold_silver">سیاه و زرد</option><option value="red_white">نارنجی و سبز</option></select></label>
   <label class="check"><input id="musicToggle" type="checkbox"> موسیقی برای خودم روشن باشد</label>
   <p id="hostThemeNote" class="muted small"></p>
   <div class="row"><button id="saveSettings" class="primary">ذخیره تغییرات</button><button id="settingsCancel" class="secondary">بازگشت</button></div>
@@ -40,9 +40,9 @@
   <button id="friendBack" class="secondary full">بازگشت</button>
 </section>
 <section id="gamePanel" class="panel hidden">
-  <div class="game-head"><div><div class="eyebrow" id="gameMode">بازی دوستانه</div><h2 id="turnTitle">نوبت سبز</h2></div><button id="exitGame" class="icon-btn back-btn" aria-label="بازگشت">←</button></div>
+  <div class="game-head"><div><div class="eyebrow" id="gameMode">دو‌رگک</div><h2 id="turnTitle" aria-hidden="true">دو‌رگک</h2></div><button id="exitGame" class="icon-btn back-btn" aria-label="بازگشت">←</button></div>
   <div class="players-line"><div class="player-chip"><img id="avatar0" alt=""><span id="name0">سبز</span><b id="greenCount">۹ مهره</b></div><div class="vs">VS</div><div class="player-chip"><img id="avatar1" alt=""><span id="name1">آبی</span><b id="blueCount">۹ مهره</b></div></div>
-  <div id="boardWrap" class="board-wrap"><svg id="boardSvg" viewBox="0 0 700 700" role="img" aria-label="تخته نه‌رگک"></svg></div>
+  <div id="boardWrap" class="board-wrap"><svg id="boardSvg" viewBox="0 0 700 770" role="img" aria-label="تخته دو‌رگک"></svg></div>
   <div class="game-bottom"><p id="gameMessage" class="notice">یک خانه خالی را انتخاب کن.</p><div class="personal-music"><span>موسیقی من</span><button id="musicPause" aria-label="توقف موسیقی">⏸</button><button id="musicPlay" aria-label="ادامه موسیقی">▶</button></div></div>
 </section>
 <section id="resultPanel" class="panel hidden result-panel">
@@ -50,7 +50,7 @@
   <div class="result-players"><div class="result-player winner"><img id="winnerAvatar" alt=""><div class="rank">👑 نفر اول</div><strong id="winnerName">برنده</strong></div><div class="result-player loser"><img id="loserAvatar" alt=""><div class="rank">😢 نفر دوم</div><strong id="loserName">بازنده</strong></div></div>
   <div class="actions"><button id="restartGame" class="primary">🔄 شروع مجدد</button><button id="shareBot" class="secondary">اشتراک‌گذاری ربات</button><button id="creatorProfile" class="ghost hidden">پروفایل سازنده</button><button id="resultHome" class="ghost">بازگشت به خانه</button></div>
 </section>
-<section id="guide" class="panel hidden"><div class="section-head"><h2>راهنمای نه‌رگک</h2><button id="guideClose" class="icon-btn">✕</button></div>
+<section id="guide" class="panel hidden"><div class="section-head"><h2>راهنمای دو‌رگک</h2><button id="guideClose" class="icon-btn">✕</button></div>
 <p>هر بازیکن ۹ مهره دارد. ابتدا مهره‌ها یک‌به‌یک و به نوبت روی خانه‌های خالی قرار می‌گیرند. وقتی هر ۱۸ مهره روی تخته نشست، مرحله حرکت آغاز می‌شود.</p><p>هر بار سه مهره هم‌رنگ در یک خط قطار بسازی، یک مهره حریف را می‌سوزانی و به گردوی وسط می‌فرستی. اگر مهره‌ای بیرون از قطار حریف باشد، باید همان را انتخاب کنی.</p><p>در مرحله حرکت، هر مهره فقط به خانه خالیِ متصل و کناری می‌رود؛ پرش مجاز نیست. وقتی مهره‌های یک بازیکن به دو عدد برسد یا هیچ حرکت قانونی نداشته باشد، بازی را می‌بازد.</p><button id="guideBack" class="secondary full">بازگشت</button></section>
 
 </div>
