@@ -1,33 +1,41 @@
-# Cactuc — first deployment package
+# CACTUC — Herati Nah-Ragak
 
-This is the first deployable foundation, not the finished game. It provides a Telegram bot menu, mandatory first-time display-name profile, a served Mini App shell, and basic local settings preview. It does not store match history, wins, losses, scores, or past-game records.
+Telegram Mini App + bot for a 9-vs-9 sliding mill game.
 
-## GitHub
-Create a repository named `cactuc-game` and upload the contents of this folder to its root.
+## Included
+- Mandatory profile via `/start` in Telegram.
+- Bot menu: start game, about, guide.
+- Nine pieces per player; alternating placement of all 18 pieces.
+- Mill creation and capture into the center bowl (captured pieces are shown in the bowl).
+- Sliding only along connected adjacent points; no jumping.
+- Play against a basic tactical bot or invite one friend to a room.
+- Three board themes, three piece palettes, individual generated tone toggle.
+- No match history, scores, ranking, or completed-game records are stored.
+- SQLite stores only display profiles and preferences.
+
+## GitHub layout
+Keep the `app` folder and root files exactly as supplied in this ZIP.
 
 ## Render
-Create **New + → Web Service**, connect the repository, choose Python, and use:
-- Build: `pip install -r requirements.txt`
-- Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Instance: Starter
+Build: `pip install -r requirements.txt`
+Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+Runtime: Python 3.13.5
 
-Set environment variables in Render (never in GitHub):
-- `BOT_TOKEN` = your BotFather token
-- `BOT_USERNAME` = bot username without @
-- `PUBLIC_BASE_URL` = your Render URL, e.g. `https://cactuc-game.onrender.com`
-- `ABOUT_TEXT` = optional About text
+Environment variables:
+- `BOT_TOKEN`: BotFather token (Render only; never commit it)
+- `BOT_USERNAME`: bot username without `@`
+- `PUBLIC_BASE_URL`: full Render URL, e.g. `https://your-service.onrender.com`
+- `WEBHOOK_SECRET`: a secret string (Render can generate it)
+- `DATA_DIR`: `/var/data` when a persistent disk is mounted; otherwise `./data`
+- `ABOUT_TEXT`: optional about text
 
-## Persistent profiles
-This starter uses SQLite under `DATA_DIR` (default `./data`). Render's normal filesystem is ephemeral. To keep profiles across restarts/deploys, attach a Render persistent disk mounted at `/var/data`, then set `DATA_DIR=/var/data`. A disk may add cost, so check the total before confirming. The $7 Web Service alone does not guarantee durable profile storage.
+Attach a persistent disk at `/var/data` if you want profiles/preferences to survive restarts. Match rooms and active games are intentionally memory-only and disappear after a restart; no match history is recorded.
 
-## Telegram Mini App
-After deployment, use BotFather's Mini App/menu-button setup and set the Web App URL to your Render service URL. The bot also sends a Mini App button after profile creation.
+## Telegram setup
+1. Set the bot token and username in Render environment variables.
+2. Set `PUBLIC_BASE_URL` to the Render service URL.
+3. Deploy. The app configures Telegram webhook at `/telegram/webhook`; it does not use polling, avoiding `getUpdates` conflicts.
+4. Open the bot and send `/start`, create a profile, then use the Mini App button.
 
-## Test
-Open `/health` on your Render URL; it should return `{"ok":true,"service":"cactuc"}`. Then send `/start` to your bot.
-
-## Security
-Never upload the bot token or `.env` file to GitHub. If exposed, revoke it through BotFather and create a new one.
-
-## Next stage
-The actual board engine, exact Herati rules, sequential placement of all 18 pieces, sliding-only moves, mill/capture rules, center tray, bot opponent, friend rooms, invitation links, server-backed preferences, audio controls, and final themes are NOT implemented yet. They will be built and tested in later stages.
+## Important
+The AI opponent is a basic tactical opponent, not a learning AI. The rules engine implements a standard 24-point Nine Men's Morris-style board with the requested 9 pieces each, alternating placement, mill captures, and adjacent sliding. Confirm any local Herati rule variations before public launch. Friend rooms are single-process in-memory rooms; use one Render instance and one worker. For high availability/multiple instances, replace room memory with Redis or a database-backed real-time service.
