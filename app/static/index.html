@@ -2,46 +2,54 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100712"><title>CACTUC — نه رگک هراتی</title>
+<meta name="theme-color" content="#17140f"><title>CACTUC — نه‌رگک هراتی</title>
 <link rel="stylesheet" href="/static/styles.css"><script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div class="app-shell">
-<header class="topbar"><div class="brand-wrap"><div class="brand">CACTUC <span class="brand-mark">✦</span></div><div class="tagline">نه‌رگک هراتی</div></div><button id="settingsBtn" class="icon-btn" aria-label="تنظیمات">⚙</button></header>
-<section id="profileGate" class="panel gate-panel hidden">
-  <div class="eyebrow">WELCOME TO THE ARENA</div><div class="gate-symbol">✦</div><h1>ورود به میدان</h1>
-  <p class="muted">برای شروع بازی، نام نمایشی خود را یک‌بار ثبت کن. ❤️</p>
-  <label>نام بازیکن<input id="profileName" maxlength="32" placeholder="نام خود را بنویس"></label>
+<header class="topbar"><div class="logo">🌵</div><div class="brand-wrap"><div class="brand">CACTUC</div><div class="tagline">HERATI NAH RAGAK</div></div></header>
+<section id="profileGate" class="panel hidden">
+  <div class="eyebrow">CACTUC COMMUNITY</div><h1>خوش آمدی 🌵</h1><p class="muted">برای ورود به میدان بازی، پروفایل خود را یک‌بار بساز.</p>
+  <label>نام نمایشی<input id="profileName" maxlength="32" placeholder="نام خود را بنویس"></label>
   <button id="profileSave" class="primary full">ساخت پروفایل و ادامه</button><p id="profileError" class="error notice"></p>
 </section>
-<section id="home" class="panel home-panel hidden">
-  <div class="home-brand"><div class="home-orbit">🌵</div><div class="eyebrow">CACTUC · بازی اصیل هراتی</div><h1>نه رگک</h1><p class="muted">بازی نه رگک · ۱۸ مهره · دو بازیکن</p></div>
-  <div class="home-actions">
-    <button id="typingBtn" class="secondary action-card" onclick="window.location.href='/static/typing/index.html'">
-  <span class="action-icon">⌨️</span>
-  <span>
-    <b>تایپ سریع</b>
-    <small>مسابقه سرعت و دقت با دوستان · ۲ تا ۱۰ نفر</small>
-  </span>
-  <i>‹</i>
-</button>
-    <button id="resumeBtn" class="secondary action-card hidden"><span class="action-icon">↩</span><span><b>ادامه بازی قبلی</b><small>بازگشت به همان بازی</small></span><i>‹</i></button>
-    <button id="botBtn" class="primary action-card"><span class="action-icon">♟</span><span><b>تمرین با ربات</b><small>هوش مصنوعی کاکتوس</small></span><i>‹</i></button>
-    <button id="friendBtn" class="secondary action-card"><span class="action-icon">♧</span><span><b>بازی با دوست</b><small>دعوت و رقابت آنلاین</small></span><i>‹</i></button>
-    <button id="rpsBtn" class="secondary action-card"><span class="action-icon">✊</span><span><b>سنگ، کاغذ، قیچی</b><small>مسابقه گروهی با دوستان · ۲ تا ۱۰ نفر</small></span><i>‹</i></button>
-    <button id="guideBtn" class="secondary action-card"><span class="action-icon">ⓘ</span><span><b>آموزش بازی</b><small>قوانین و روش بازی</small></span><i>‹</i></button>
+<section id="home" class="panel hidden">
+  <div class="home-cosmic">
+    <div class="hero-cactus">🌵</div>
+    <div class="eyebrow">CACTUC · HERAT GAMES</div>
+    <h1>دنیای بازی کاکتوس</h1>
+    <p class="muted">یک بازی را انتخاب کن و وارد میدان شو.</p>
+    <div class="game-launchers">
+      <button id="nahRagakOpen" class="launcher launcher-nah"><span class="launcher-icon">🌵</span><span><b>نه‌رگک هراتی</b><small>بازی اصیل هراتی · ربات و دوستان</small></span><i>‹</i></button>
+      <button id="typingOpen" class="launcher launcher-typing"><span class="launcher-icon">⌨️</span><span><b>تایپ سریع</b><small>مسابقه سرعت و دقت تایپ</small></span><i>‹</i></button>
+      <button id="rpsOpen" class="launcher launcher-rps"><span class="launcher-icon">✊</span><span><b>سنگ، کاغذ، قیچی</b><small>رقابت سریع با دوستان</small></span><i>‹</i></button>
+    </div>
   </div>
-  <button id="settingsBtn2" class="settings-link">⚙ تنظیمات و انتخاب ظاهر بازی</button>
   <div id="homeMessage" class="notice"></div>
-  <div class="home-foot">CACTUC · HERATI NAH RAGAK</div>
 </section>
-<section id="settings" class="panel modal settings-panel hidden">
-  <div class="section-head"><div><div class="eyebrow">PERSONALIZE YOUR GAME</div><h2>تنظیمات</h2></div><button id="closeSettings" class="icon-btn" aria-label="بستن">✕</button></div>
-  <label>تم تخته<select id="boardTheme"><option value="wood">قرمز و سبز</option><option value="onyx">گلابی و نارنجی</option><option value="emerald">بنفش و سیاه</option></select></label>
-  <label>رنگ مهره‌ها<select id="pieceTheme"><option value="green_blue">آبی و قرمز</option><option value="gold_silver">سیاه و زرد</option><option value="red_white">نارنجی و سبز</option></select></label>
+<section id="nahRagakMenu" class="panel hidden">
+  <div class="section-head"><div><div class="eyebrow">CACTUC · HERATI CLASSIC</div><h2>نه‌رگک هراتی 🌵</h2><p class="muted">روش بازی خودت را انتخاب کن.</p></div><button id="nahBack" class="icon-btn" aria-label="بازگشت">←</button></div>
+  <div class="actions game-submenu">
+    <button id="botBtn" class="primary">🤖 تمرین با ربات</button>
+    <button id="friendBtn" class="secondary">👥 بازی با دوست</button>
+    <button id="settingsBtn2" class="secondary">⚙️ تنظیمات و ظاهر بازی</button>
+    <button id="nahRulesOpen" class="ghost">📖 قوانین نه‌رگک هراتی</button>
+  </div>
+</section>
+<section id="rulesHub" class="panel hidden">
+  <div class="section-head"><div><div class="eyebrow">CACTUC GAME GUIDE</div><h2>قوانین بازی‌ها</h2></div><button id="rulesBack" class="icon-btn" aria-label="بازگشت">←</button></div>
+  <article class="rules-card"><h3>🌵 نه‌رگک هراتی</h3><p>هر بازیکن ۹ مهره دارد. ابتدا مهره‌ها یک‌به‌یک و نوبتی روی خانه‌های خالی قرار می‌گیرند. با ساختن قطار سه‌تایی، یک مهره حریف سوزانده و به گردوی وسط فرستاده می‌شود. پس از چیدن مهره‌ها، حرکت فقط به خانه خالیِ متصل و کناری مجاز است؛ پرش مجاز نیست. بازیکنی که دو مهره داشته باشد یا حرکت قانونی نداشته باشد، بازنده است.</p></article>
+  <article class="rules-card"><h3>⌨️ تایپ سریع</h3><p>در هر مرحله، متن فارسی نمایش داده می‌شود. تا پایان زمان مرحله تایپ کن؛ کامل‌کردن زودهنگام متن مسابقه را تمام نمی‌کند. سرعت بر اساس کلمه در دقیقه، دقت بر اساس حروف صحیح و امتیاز بر اساس عملکرد ثبت می‌شود. مسابقه در ۶ مرحله برگزار می‌شود و در پایان رتبه‌بندی اعلام می‌گردد.</p></article>
+  <article class="rules-card"><h3>✊ سنگ، کاغذ، قیچی</h3><p>هر بازیکن یکی از سه حرکت سنگ، کاغذ یا قیچی را انتخاب می‌کند. سنگ قیچی را می‌شکند، قیچی کاغذ را می‌بُرد و کاغذ سنگ را می‌پوشاند. اگر هر دو یک حرکت انتخاب کنند، آن دور مساوی است. برنده هر دور یک امتیاز می‌گیرد و نتیجه طبق شمارش امتیازهای مسابقه مشخص می‌شود.</p></article>
+  <button id="rulesHome" class="secondary full">بازگشت</button>
+</section>
+<section id="settings" class="panel modal hidden">
+  <div class="section-head"><div><div class="eyebrow">PERSONAL & TABLE STYLE</div><h2>تنظیمات بازی</h2></div><button id="closeSettings" class="icon-btn" aria-label="بستن">✕</button></div>
+  <label>مدل تخته<select id="boardTheme"><option value="wood">چوبی مدرن</option><option value="onyx">مشکی متالیک</option><option value="emerald">سبز زمردی</option></select></label>
+  <label>رنگ مهره‌ها<select id="pieceTheme"><option value="green_blue">سبز و آبی</option><option value="gold_silver">طلایی و نقره‌ای</option><option value="red_white">قرمز تیره و سفید</option></select></label>
   <label class="check"><input id="musicToggle" type="checkbox"> موسیقی برای خودم روشن باشد</label>
   <p id="hostThemeNote" class="muted small"></p>
-  <div class="row"><button id="saveSettings" class="primary">ذخیره تغییرات</button><button id="settingsCancel" class="secondary">بازگشت</button></div>
+  <div class="row"><button id="saveSettings" class="primary">ذخیره تنظیمات</button><button id="settingsCancel" class="secondary">بستن</button></div>
 </section>
 <section id="friendPanel" class="panel hidden">
   <div class="eyebrow">PRIVATE ROOM</div><h2>بازی با دوست</h2><p class="muted">اتاق اختصاصی بساز و لینک دعوت را برای دوستت بفرست.</p>
@@ -50,20 +58,18 @@
   <button id="friendBack" class="secondary full">بازگشت</button>
 </section>
 <section id="gamePanel" class="panel hidden">
-  <div class="game-head"><div><div class="eyebrow" id="gameMode">نه رگک</div><h2 id="turnTitle" aria-hidden="true">نه رگک</h2></div><button id="exitGame" class="icon-btn back-btn" aria-label="بازگشت">←</button></div>
-  <div class="players-line"><div class="player-chip"><img id="avatar0" alt=""><div class="player-id"><span id="name0">سبز</span><small id="status0" class="presence">● آنلاین</small></div><b id="greenCount"><span>روی تخته: ۰</span><span>باقی: ۹</span></b></div><div class="vs">VS</div><div class="player-chip"><img id="avatar1" alt=""><div class="player-id"><span id="name1">آبی</span><small id="status1" class="presence">● آنلاین</small></div><b id="blueCount"><span>روی تخته: ۰</span><span>باقی: ۹</span></b></div></div>
-  <div id="boardWrap" class="board-wrap"><svg id="boardSvg" viewBox="0 0 700 770" role="img" aria-label="تخته نه رگک"></svg></div>
-  <div class="game-bottom"><p id="gameMessage" class="notice">یک خانه خالی را انتخاب کن.</p><div class="personal-music"><span>موسیقی من</span><button id="musicPlay" aria-label="پخش یا ادامه موسیقی">▶</button><button id="musicPause" aria-label="توقف موسیقی">⏸</button><button id="musicNext" aria-label="آهنگ بعدی">⏩</button><audio id="gameMusic" preload="none"></audio></div></div>
+  <div class="game-head"><div><div class="eyebrow" id="gameMode">بازی دوستانه</div><h2 id="turnTitle">نوبت سبز</h2></div><button id="exitGame" class="icon-btn" aria-label="خروج">✕</button></div>
+  <div class="players-line"><div class="player-chip"><img id="avatar0" alt=""><span id="name0">سبز</span><b id="greenCount">۹ مهره</b></div><div class="vs">VS</div><div class="player-chip"><img id="avatar1" alt=""><span id="name1">آبی</span><b id="blueCount">۹ مهره</b></div></div>
+  <div id="boardWrap" class="board-wrap"><svg id="boardSvg" viewBox="0 0 700 700" role="img" aria-label="تخته نه‌رگک"></svg></div>
+  <div class="game-bottom"><p id="gameMessage" class="notice">یک خانه خالی را انتخاب کن.</p><div class="personal-music"><span>موسیقی من</span><button id="musicPause" aria-label="توقف موسیقی">⏸</button><button id="musicPlay" aria-label="ادامه موسیقی">▶</button></div></div>
 </section>
-<div id="countdownOverlay" class="countdown-overlay hidden" aria-live="assertive"><div class="countdown-label">آماده‌ای؟</div><div id="countdownNumber" class="countdown-number">۳</div><div class="countdown-sub">CACTUC · نه‌رگک هراتی</div></div>
 <section id="resultPanel" class="panel hidden result-panel">
   <div class="winner-crown">👑</div><div class="eyebrow">MATCH COMPLETE</div><h1 id="resultTitle">تبریک!</h1><p class="muted" id="resultSubtitle">بازی به پایان رسید.</p>
   <div class="result-players"><div class="result-player winner"><img id="winnerAvatar" alt=""><div class="rank">👑 نفر اول</div><strong id="winnerName">برنده</strong></div><div class="result-player loser"><img id="loserAvatar" alt=""><div class="rank">😢 نفر دوم</div><strong id="loserName">بازنده</strong></div></div>
   <div class="actions"><button id="restartGame" class="primary">🔄 شروع مجدد</button><button id="shareBot" class="secondary">اشتراک‌گذاری ربات</button><button id="creatorProfile" class="ghost hidden">پروفایل سازنده</button><button id="resultHome" class="ghost">بازگشت به خانه</button></div>
 </section>
-<section id="guide" class="panel hidden"><div class="section-head"><h2>راهنمای دو‌رگک</h2><button id="guideClose" class="icon-btn">✕</button></div>
-<p>هر بازیکن ۹ مهره دارد. ابتدا مهره‌ها یک‌به‌یک و به نوبت روی خانه‌های خالی قرار می‌گیرند. وقتی هر ۱۸ مهره روی تخته نشست، مرحله حرکت آغاز می‌شود.</p><p>هر بار سه مهره هم‌رنگ در یک خط قطار بسازی، یک مهره حریف را می‌سوزانی و به گردوی وسط می‌فرستی. اگر مهره‌ای بیرون از قطار حریف باشد، باید همان را انتخاب کنی.</p><p>در مرحله حرکت، هر مهره فقط به خانه خالیِ متصل و کناری می‌رود؛ پرش مجاز نیست. وقتی مهره‌های یک بازیکن به دو عدد برسد یا هیچ حرکت قانونی نداشته باشد، بازی را می‌بازد.</p><button id="guideBack" class="secondary full">بازگشت</button></section>
-
+<section id="guide" class="panel hidden"><div class="section-head"><h2>قوانین بازی‌ها</h2><button id="guideClose" class="icon-btn">✕</button></div><p>قوانین هر سه بازی به‌صورت جداگانه در بخش راهنمای بازی‌ها قرار دارد.</p><button id="guideBack" class="secondary full">بازگشت</button></section>
+<footer>CACTUC COMMUNITY · THREE GAMES · ONE ARENA</footer>
 </div>
 <script src="/static/app.js"></script>
 </body></html>
