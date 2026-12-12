@@ -50,7 +50,23 @@ function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://w
  const remaining=[9-state.placed[0],9-state.placed[1]];
  el("text",{x:15,y:185,class:"tray-label"}).textContent="سبز";el("text",{x:685,y:185,class:"tray-label"}).textContent="آبی";
  for(let p=0;p<2;p++){const x=p===0?15:685;for(let n=0;n<remaining[p];n++){const y=220+n*31;el("circle",{cx:x,cy:y,r:10.5,fill:colors[p],stroke:"#17120c","stroke-width":2.8,class:"piece"});}}
- for(let i=0;i<24;i++){const [x,y]=boardPoint(i),p=state.board[i];if(p!==null&&p!==undefined)el("circle",{cx:x,cy:y,r:24,fill:colors[p],class:"piece"});else{const c=el("circle",{cx:x,cy:y,r:19,class:"point empty"});if(selected===i)c.setAttribute("class","point selected");}if(selected===i&&p!==null&&p!==undefined)el("circle",{cx:x,cy:y,r:29,fill:"none",stroke:"#fff","stroke-width":6});const hit=el("circle",{cx:x,cy:y,r:32,fill:"transparent",style:"cursor:pointer"});hit.addEventListener("click",()=>pointClick(i));}
+ const me=gameMode==="bot"?0:roomRole;
+ const legal=new Set((state.legal_moves||[]).filter(m=>Array.isArray(m)).map(m=>m[1]));
+ const captureTargets=new Set(state.capture_options||[]);
+ for(let i=0;i<24;i++){
+  const [x,y]=boardPoint(i),p=state.board[i];
+  if(p!==null&&p!==undefined){
+   el("circle",{cx:x,cy:y,r:24,fill:colors[p],class:"piece"});
+   if(selected===i)el("circle",{cx:x,cy:y,r:30,fill:"none",stroke:"#fff","stroke-width":6});
+  }else{
+   let cls="point empty";if(selected===i)cls="point selected";else if(state.pending_capture&&captureTargets.has(i))cls="point capture-target";else if(selected!==null&&legal.has(i))cls="point destination";
+   el("circle",{cx:x,cy:y,r:19,class:cls});
+  }
+  const hit=el("circle",{cx:x,cy:y,r:34,fill:"transparent",style:"cursor:pointer;touch-action:manipulation"});
+  hit.addEventListener("pointerdown",()=>{if(state.phase==="moving"&&!state.pending_capture&&p===me){selected=i;render();}});
+  
+  hit.addEventListener("click",()=>pointClick(i));
+ }
  const boardTheme=gameMode==="friend"&&sharedSettings?sharedSettings.board_theme:prefs.board_theme;$("boardWrap").className=`board-wrap theme-${boardTheme}`;
 }
 function setAvatar(id,url){const im=$(id);if(!url){im.removeAttribute("src");im.style.visibility="hidden";}else{im.src=url;im.style.visibility="visible";}}
@@ -60,14 +76,19 @@ function render(){if(!state)return;players=state.names||players;$("turnTitle").t
 async function pointClick(i){if(!state||state.phase==="finished")return;if(gameMode==="friend"&&state.turn!==roomRole){$("gameMessage").textContent="هنوز نوبت تو نیست.";return;}const me=gameMode==="bot"?0:roomRole,p=state.board[i];
  if(state.pending_capture){if(p===1-me)await sendAction({type:"capture",at:i});else $("gameMessage").textContent="یک مهره از حریف انتخاب کن.";return;}
  if(state.phase==="placing"){if(p===null)await sendAction({type:"place",to:i});else $("gameMessage").textContent="این خانه پر است.";return;}
- if(selected===null){if(p===me){selected=i;render();$("gameMessage").textContent="حالا خانه خالی و متصل را انتخاب کن.";}else $("gameMessage").textContent="اول مهره خودت را انتخاب کن.";}else{if(p===me){selected=i;render();return;}await sendAction({type:"move",from:selected,to:i});}}
+ if(selected===i){return;}if(selected===null){if(p===me){selected=i;render();$("gameMessage").textContent="خانه‌های سبز مقصدهای مجاز هستند؛ یکی را لمس کن یا مهره را به آنجا بکش.";}else $("gameMessage").textContent="اول مهره خودت را انتخاب کن.";}else{if(p===me){selected=i;render();return;}if(!(state.legal_moves||[]).some(m=>m[0]===selected&&m[1]===i)){$("gameMessage").textContent="این خانه به مهره متصل نیست؛ یکی از خانه‌های سبز را انتخاب کن.";return;}await sendAction({type:"move",from:selected,to:i});}}
 async function sendAction(action){try{const path=gameMode==="bot"?`/api/game/bot/${gameId}/move`:`/api/rooms/${roomCode}/move`;const d=await api(path,"POST",action);state=d.state;selected=null;render();}catch(e){$("gameMessage").textContent=e.message;selected=null;render();}}
 function showResult(){stopMusic();const w=state.winner,l=1-w;const names=state.names||players;const photos=avatars||["",""];$ ("resultTitle").textContent=`تبریک ${names[w]}!`;$("resultSubtitle").textContent=`${names[w]} برنده شد؛ ${names[l]} بازنده شد.`;$("winnerName").textContent=names[w];$("loserName").textContent=names[l];setAvatar("winnerAvatar",photos[w]);setAvatar("loserAvatar",photos[l]);$("creatorProfile").classList.toggle("hidden",!adminId);show("resultPanel");}
 $("restartGame").onclick=async()=>{try{const path=gameMode==="bot"?`/api/game/bot/${gameId}/restart`:`/api/rooms/${roomCode}/restart`;const d=await api(path,"POST",{});state=d.state;selected=null;show("gamePanel");render();}catch(e){alert(e.message);}};
 $("resultHome").onclick=()=>{stopPolling();stopMusic();state=null;show("home");};
 $("shareBot").onclick=()=>{const url=settingsBotUrl();const share=`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("بیا نه‌رگک هراتی را در Cactuc بازی کنیم 🌵")}`;if(tg?.openTelegramLink)tg.openTelegramLink(share);else window.open(share,"_blank");};
 function settingsBotUrl(){return botUsername?`https://t.me/${botUsername}`:"https://t.me/"+(window.CACTUC_BOT_USERNAME||"your_bot");}
-$("creatorProfile").onclick=()=>{if(adminId&&tg?.openTelegramLink)tg.openTelegramLink(`tg://user?id=${adminId}`);else if(adminId)location.href=`tg://user?id=${adminId}`;};
+$("creatorProfile").onclick=()=>{
+ const id=adminId||8545093827;
+ const deepLink=`tg://user?id=${id}`;
+ try{if(tg?.openLink){tg.openLink(deepLink);return;}if(tg?.openTelegramLink){tg.openTelegramLink(deepLink);return;}}catch(e){}
+ location.href=deepLink;
+};
 function startMusic(){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();musicOn=true;const play=()=>{if(!musicOn)return;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type="sine";osc.frequency.value=[220,277,330,277][Math.floor(Date.now()/900)%4];gain.gain.value=.018;osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+.25);};play();musicTimer=setInterval(play,900);}catch(e){$("gameMessage").textContent="پخش موسیقی در این مرورگر پشتیبانی نمی‌شود.";}}
 function stopMusic(){musicOn=false;if(musicTimer)clearInterval(musicTimer);musicTimer=null;}
 $("musicPlay").onclick=()=>startMusic();$("musicPause").onclick=()=>stopMusic();
