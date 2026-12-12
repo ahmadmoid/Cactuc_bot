@@ -147,6 +147,9 @@ async def bot_move(game_id: str, request: Request):
     try:
         state = rules.apply_action(state, action)
         if state["turn"] == 1 and state["phase"] != "finished":
+            # Give the opponent a natural thinking pause instead of instant replies.
+            import random
+            await asyncio.sleep(random.uniform(0.85, 1.45))
             state = do_ai_turn(state)
         entry["state"] = state
         return {"state": public_state(state)}
