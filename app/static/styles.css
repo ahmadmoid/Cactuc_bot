@@ -63,8 +63,6 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opac
 .launcher i{font-size:29px;color:#ff8eb4;font-style:normal}
 .launcher-typing{border-color:#72cfff88;background:linear-gradient(120deg,#173d53bb,#32153fbb)}
 .launcher-typing .launcher-icon{border-color:#72d6ff;background:linear-gradient(145deg,#17658a99,#291747aa)}
-.launcher-rps{border-color:#e9b76b88;background:linear-gradient(120deg,#4c2519bb,#211326bb)}
-.launcher-rps .launcher-icon{border-color:#f4c27a;background:linear-gradient(145deg,#7c431b99,#26142aaa)}
 @keyframes launcherGlow{from{box-shadow:inset 0 1px 0 #ffffff12,0 7px 18px #0004}to{box-shadow:inset 0 1px 0 #ffffff22,0 9px 25px #e32d6730}}
 .game-submenu{margin-top:18px}
 .game-submenu button{min-height:56px}
