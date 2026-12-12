@@ -36,7 +36,7 @@ function countdownThenStart(text,serverStart=null){clearInterval(timerId);clearI
 function updateClock(){if(phase!=="playing"||paused)return;const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));remaining=left;$("timer").textContent=clockText(left);if(left<=0)finishRound();}
 function scheduleNextRound(){
  clearTimeout(advanceTimer);
- let n=3;
+ let n=5;
  const notice=$("nextRoundNotice");
  if(notice){notice.hidden=false;notice.textContent=`مرحله بعدی ... ${fa(n)}`;}
  const tick=()=>{
@@ -61,7 +61,29 @@ function displayRoundResult(s,rows){
  show("result");
 }
 function podiumHTML(players){const medals=["👑","🥈","🥉"];return (players||[]).slice(0,3).map((p,i)=>`<div class="podium-item"><span class="podium-medal">${medals[i]}</span><div><strong>${escapeHtml(p.name||"بازیکن")}</strong><small>${fa(p.total_score??p.score??0)} امتیاز · ${fa(p.total_wpm??p.wpm??0)} کلمه در دقیقه میانگین</small></div></div>`).join("")||"نتیجه‌ای ثبت نشده است.";}
-function showFinal(players){clearTimeout(advanceTimer);$("podium").innerHTML=podiumHTML(players);$("finalLeaderboard").innerHTML=renderPlayers(players,true);show("final");}
+function launchFinalCelebration(){
+ let layer=$("confettiLayer");
+ if(!layer){layer=document.createElement("div");layer.id="confettiLayer";layer.className="confetti-layer";document.body.appendChild(layer);}
+ layer.innerHTML="";
+ const pieces=["🎉","🎊","🌵","✨","⭐","💫","🎉","🪅"];
+ for(let i=0;i<54;i++){
+  const bit=document.createElement("span");
+  bit.className="confetti-piece";
+  bit.textContent=pieces[i%pieces.length];
+  bit.style.setProperty("--x",`${Math.random()*100}%`);
+  bit.style.setProperty("--delay",`${Math.random()*1.8}s`);
+  bit.style.setProperty("--duration",`${3.2+Math.random()*2.5}s`);
+  bit.style.setProperty("--drift",`${-90+Math.random()*180}px`);
+  bit.style.setProperty("--spin",`${Math.random()*900-450}deg`);
+  layer.appendChild(bit);
+ }
+ layer.classList.remove("confetti-active");
+ void layer.offsetWidth;
+ layer.classList.add("confetti-active");
+ clearTimeout(window.__cactucConfettiTimer);
+ window.__cactucConfettiTimer=setTimeout(()=>{layer.classList.remove("confetti-active");layer.innerHTML="";},6500);
+}
+function showFinal(players){clearTimeout(advanceTimer);$("podium").innerHTML=podiumHTML(players);$("finalLeaderboard").innerHTML=renderPlayers(players,true);show("final");launchFinalCelebration();}
 function finishRound(){if(phase!=="playing")return;phase="finished";clearInterval(timerId);$("typingInput").disabled=true;const elapsed=Math.max(1,(Date.now()-startAt)/1000),s=statsFor(typed,elapsed);lastStats=s;soloResults.push(s);
  if(mode==="solo"){displayRoundResult(s,`<div class="player-row"><div class="avatar">🌵</div><div><div class="player-name">${escapeHtml(name())}</div><div class="player-meta">${fa(s.chars)} حرف درست · ${fa(s.words)} کلمه تایپ‌شده</div></div><div class="player-metric">${fa(s.wpm)} WPM</div></div>`);if(round>=6){advanceTimer=setTimeout(()=>{const total={name:name(),total_score:soloResults.reduce((a,x)=>a+x.score,0),total_wpm:Math.round(soloResults.reduce((a,x)=>a+x.wpm,0)/Math.max(1,soloResults.length)),total_words:soloResults.reduce((a,x)=>a+x.words,0),total_chars:soloResults.reduce((a,x)=>a+x.chars,0)};showFinal([total]);},1800);}else{scheduleNextRound();}}
  else{sendProgress(true).then(d=>{if(d?.state){serverState=d.state;updateLeaderboard();if(serverState.phase==="finished")showMultiRoundResult();if(serverState.phase==="tournament_finished")showFinal(serverState.final_results||[]);}}).catch(()=>{});}
