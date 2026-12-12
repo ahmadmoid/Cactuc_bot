@@ -8,11 +8,6 @@
 <body>
 <div class="app-shell">
 <header class="topbar"><div class="logo">🌵</div><div class="brand-wrap"><div class="brand">CACTUC</div><div class="tagline">HERATI NAH RAGAK</div></div></header>
-<section id="profileGate" class="panel hidden">
-  <div class="eyebrow">CACTUC COMMUNITY</div><h1>خوش آمدی 🌵</h1><p class="muted">برای ورود به میدان بازی، پروفایل خود را یک‌بار بساز.</p>
-  <label>نام نمایشی<input id="profileName" maxlength="32" placeholder="نام خود را بنویس"></label>
-  <button id="profileSave" class="primary full">ساخت پروفایل و ادامه</button><p id="profileError" class="error notice"></p>
-</section>
 <section id="home" class="panel hidden">
   <div class="home-cosmic">
     <div class="hero-cactus">🌵</div>
@@ -22,7 +17,6 @@
     <div class="game-launchers">
       <button id="nahRagakOpen" class="launcher launcher-nah"><span class="launcher-icon">🌵</span><span><b>نه‌رگک هراتی</b><small>بازی اصیل هراتی · ربات و دوستان</small></span><i>‹</i></button>
       <button id="typingOpen" class="launcher launcher-typing"><span class="launcher-icon">⌨️</span><span><b>تایپ سریع</b><small>مسابقه سرعت و دقت تایپ</small></span><i>‹</i></button>
-      <button id="rpsOpen" class="launcher launcher-rps"><span class="launcher-icon">✊</span><span><b>سنگ، کاغذ، قیچی</b><small>رقابت سریع با دوستان</small></span><i>‹</i></button>
     </div>
   </div>
   <div id="homeMessage" class="notice"></div>
@@ -40,7 +34,6 @@
   <div class="section-head"><div><div class="eyebrow">CACTUC GAME GUIDE</div><h2>قوانین بازی‌ها</h2></div><button id="rulesBack" class="icon-btn" aria-label="بازگشت">←</button></div>
   <article class="rules-card"><h3>🌵 نه‌رگک هراتی</h3><p>هر بازیکن ۹ مهره دارد. ابتدا مهره‌ها یک‌به‌یک و نوبتی روی خانه‌های خالی قرار می‌گیرند. با ساختن قطار سه‌تایی، یک مهره حریف سوزانده و به گردوی وسط فرستاده می‌شود. پس از چیدن مهره‌ها، حرکت فقط به خانه خالیِ متصل و کناری مجاز است؛ پرش مجاز نیست. بازیکنی که دو مهره داشته باشد یا حرکت قانونی نداشته باشد، بازنده است.</p></article>
   <article class="rules-card"><h3>⌨️ تایپ سریع</h3><p>در هر مرحله، متن فارسی نمایش داده می‌شود. تا پایان زمان مرحله تایپ کن؛ کامل‌کردن زودهنگام متن مسابقه را تمام نمی‌کند. سرعت بر اساس کلمه در دقیقه، دقت بر اساس حروف صحیح و امتیاز بر اساس عملکرد ثبت می‌شود. مسابقه در ۶ مرحله برگزار می‌شود و در پایان رتبه‌بندی اعلام می‌گردد.</p></article>
-  <article class="rules-card"><h3>✊ سنگ، کاغذ، قیچی</h3><p>هر بازیکن یکی از سه حرکت سنگ، کاغذ یا قیچی را انتخاب می‌کند. سنگ قیچی را می‌شکند، قیچی کاغذ را می‌بُرد و کاغذ سنگ را می‌پوشاند. اگر هر دو یک حرکت انتخاب کنند، آن دور مساوی است. برنده هر دور یک امتیاز می‌گیرد و نتیجه طبق شمارش امتیازهای مسابقه مشخص می‌شود.</p></article>
   <button id="rulesHome" class="secondary full">بازگشت</button>
 </section>
 <section id="settings" class="panel modal hidden">
@@ -69,7 +62,7 @@
   <div class="actions"><button id="restartGame" class="primary">🔄 شروع مجدد</button><button id="shareBot" class="secondary">اشتراک‌گذاری ربات</button><button id="creatorProfile" class="ghost hidden">پروفایل سازنده</button><button id="resultHome" class="ghost">بازگشت به خانه</button></div>
 </section>
 <section id="guide" class="panel hidden"><div class="section-head"><h2>قوانین بازی‌ها</h2><button id="guideClose" class="icon-btn">✕</button></div><p>قوانین هر سه بازی به‌صورت جداگانه در بخش راهنمای بازی‌ها قرار دارد.</p><button id="guideBack" class="secondary full">بازگشت</button></section>
-<footer>CACTUC COMMUNITY · THREE GAMES · ONE ARENA</footer>
+<footer>CACTUC COMMUNITY · TWO GAMES · ONE ARENA</footer>
 </div>
-<script src="/static/app.js"></script>
+<audio id="gameMusic" preload="none"></audio>\n<script src="/static/app.js"></script>
 </body></html>
