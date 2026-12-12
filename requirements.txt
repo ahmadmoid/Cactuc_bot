@@ -1,0 +1,1 @@
+aiogram==3.20.0\nfastapi==0.115.12\nuvicorn[standard]==0.34.2\n
