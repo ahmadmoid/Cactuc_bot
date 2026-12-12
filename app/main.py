@@ -170,11 +170,10 @@ async def create_room(request: Request):
     code = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
     prefs = db.get_preferences(user["id"])
     state = rules.new_game([profile["display_name"], "بازیکن دوم"])
-    now = time.time()
     ROOMS[code] = {"host": user["id"], "players": [user["id"], None],
         "names": [profile["display_name"], "بازیکن دوم"],
         "avatars": [user.get("photo_url", ""), ""], "settings": {"board_theme": prefs["board_theme"], "piece_theme": prefs["piece_theme"]},
-        "state": state, "last_seen": [now, None], "countdown_started_at": None}
+        "state": state, "last_seen": {str(user["id"]): time.time()}, "countdown_started_at": None}
     invite = f"https://t.me/{settings.bot_username}?start=join_{code}" if settings.bot_username else f"{settings.public_base_url}/?room={code}"
     return {"code": code, "invite_url": invite, "share_url": "https://t.me/share/url?url=" + quote(invite, safe="") + "&text=" + quote("دوستت تو را به بازی نه‌رگک کاکتوس دعوت کرده است 🌵", safe=""), "state": public_state(state), "settings": ROOMS[code]["settings"]}
 
@@ -184,21 +183,17 @@ async def join_room(code: str, request: Request):
     room = ROOMS.get(code.upper())
     if not room:
         raise HTTPException(404, "اتاق پیدا نشد یا سرور دوباره راه‌اندازی شده است.")
-    now = time.time()
     if user["id"] == room["players"][0]:
-        room["last_seen"][0] = now
-        return {"state": public_state(room["state"]), "role": 0, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None, "countdown_started_at": room.get("countdown_started_at"), "online": [bool(t and now-t < 12) for t in room["last_seen"]]}
+        return {"state": public_state(room["state"]), "role": 0, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None}
     if room["players"][1] not in (None, user["id"]):
         raise HTTPException(409, "این اتاق دو بازیکن دارد.")
-    was_waiting = room["players"][1] is None
     room["players"][1] = user["id"]
+    room.setdefault("last_seen", {})[str(user["id"])] = time.time()
+    room["countdown_started_at"] = time.time()
     room["names"][1] = profile["display_name"]
     room["avatars"][1] = user.get("photo_url", "")
     room["state"]["names"] = room["names"]
-    room["last_seen"][1] = now
-    if was_waiting:
-        room["countdown_started_at"] = now
-    return {"state": public_state(room["state"]), "role": 1, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": True, "countdown_started_at": room.get("countdown_started_at"), "online": [bool(t and now-t < 12) for t in room["last_seen"]]}
+    return {"state": public_state(room["state"]), "role": 1, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": True, "countdown_started_at": room.get("countdown_started_at")}
 
 def get_room_player(code, user_id):
     room = ROOMS.get(code.upper())
@@ -213,8 +208,9 @@ async def room_state(code: str, request: Request):
     user, _ = current_user(request)
     room, role = get_room_player(code, user["id"])
     now = time.time()
-    room["last_seen"][role] = now
-    return {"state": public_state(room["state"]), "role": role, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None, "host": room["host"] == user["id"], "countdown_started_at": room.get("countdown_started_at"), "online": [bool(t and now-t < 12) for t in room["last_seen"]]}
+    room.setdefault("last_seen", {})[str(user["id"])] = now
+    online = [bool(pid is not None and now - room.get("last_seen", {}).get(str(pid), 0) <= 8) for pid in room["players"]]
+    return {"state": public_state(room["state"]), "role": role, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None, "host": room["host"] == user["id"], "online": online, "countdown_started_at": room.get("countdown_started_at")}
 
 @app.post("/api/rooms/{code}/settings")
 async def room_settings(code: str, request: Request):
