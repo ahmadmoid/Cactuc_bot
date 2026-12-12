@@ -183,6 +183,7 @@ def type_state(room: Dict[str, Any], user_id: int):
     for uid, player in room["players"].items():
         players.append({
             "name": player["name"],
+            "photo_url": player.get("photo_url", ""),
             "is_me": str(uid) == str(user_id),
             "progress": player["progress"],
             "wpm": player["wpm"],
@@ -225,7 +226,7 @@ def type_response(room: Dict[str, Any], user_id: int):
 
 @app.post("/api/type/rooms")
 async def type_create_room(request: Request):
-    user, profile = current_user(request)
+    user, profile = current_user(request, require_profile=False)
     type_cleanup()
 
     code = secrets.token_hex(3).upper()
@@ -250,7 +251,8 @@ async def type_create_room(request: Request):
         "invite_url": invite_url,
         "players": {
             user_id: {
-                "name": profile["display_name"],
+                "name": (profile or {}).get("display_name") or user.get("first_name") or "بازیکن مهمان",
+                "photo_url": user.get("photo_url", ""),
                 "progress": 0,
                 "wpm": 0,
                 "accuracy": 100,
@@ -267,7 +269,7 @@ async def type_create_room(request: Request):
 
 @app.post("/api/type/rooms/{code}/join")
 async def type_join_room(code: str, request: Request):
-    user, profile = current_user(request)
+    user, profile = current_user(request, require_profile=False)
     type_cleanup()
 
     room = TYPE_ROOMS.get(code.upper())
@@ -292,7 +294,8 @@ async def type_join_room(code: str, request: Request):
         raise HTTPException(409, "ظرفیت اتاق تکمیل شده است")
 
     room["players"][user_id] = {
-        "name": profile["display_name"],
+        "name": (profile or {}).get("display_name") or user.get("first_name") or "بازیکن مهمان",
+        "photo_url": user.get("photo_url", ""),
         "progress": 0,
         "wpm": 0,
         "accuracy": 100,
@@ -344,9 +347,9 @@ async def type_start_room(code: str, request: Request):
 
     room["sentence"] = sentence
     room["phase"] = "playing"
-    room["started_at"] = time.time()
-    room["deadline"] = room["started_at"] + 120
-    room["expires_at"] = room["deadline"] + 60
+    room["started_at"] = time.time() + 3  # synchronized 3-second ready countdown
+    room["deadline"] = room["started_at"] + 20
+    room["expires_at"] = room["deadline"] + 30
 
     return type_response(room, user["id"])
 
@@ -399,6 +402,34 @@ async def type_progress(code: str, request: Request):
 
     return type_response(room, user["id"])
 
+
+
+
+@app.post("/api/type/rooms/{code}/next")
+async def type_next_round(code: str, request: Request):
+    user, _ = current_user(request, require_profile=False)
+    room = type_get_member(code, user["id"])
+    if room["host"] != str(user["id"]):
+        raise HTTPException(403, "فقط میزبان می‌تواند مرحله بعد را شروع کند")
+    if room["phase"] != "finished":
+        raise HTTPException(409, "مرحله فعلی هنوز تمام نشده است")
+    used = room.get("used_sentences", [])
+    available = [s for s in TYPE_SENTENCES if s not in used]
+    if not available:
+        used = []
+        available = TYPE_SENTENCES[:]
+    sentence = random.choice(available)
+    used.append(sentence)
+    room["used_sentences"] = used
+    now = time.time() + 3  # synchronized 3-second ready countdown
+    room["sentence"] = sentence
+    room["phase"] = "playing"
+    room["started_at"] = now
+    room["deadline"] = now + 20
+    room["expires_at"] = room["deadline"] + 30
+    for player in room["players"].values():
+        player.update({"progress": 0, "wpm": 0, "accuracy": 100, "finished": False, "place": None, "typed": ""})
+    return type_response(room, user["id"])
 
 # =========================
 # Existing Cactuc application
