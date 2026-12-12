@@ -35,6 +35,7 @@ $("resumeBtn").onclick=async()=>{
  }catch(e){try{localStorage.removeItem(SESSION_KEY);}catch(_){}refreshResumeButton();alert("بازی قبلی در سرور پیدا نشد یا پایان یافته است. لطفاً بازی تازه شروع کن. "+e.message);}
 };
 $("friendBtn").onclick=()=>{show("friendPanel");$("roomInfo").textContent="";$("inviteActions").classList.add("hidden");};
+$("rpsBtn").onclick=()=>{location.href="/static/rps/index.html";};
 function openSettings(){settingsReturnScreen=activeScreen();if(gameMode==="friend"&&sharedSettings){$("boardTheme").value=sharedSettings.board_theme;$("pieceTheme").value=sharedSettings.piece_theme;}else{$("boardTheme").value=prefs.board_theme;$("pieceTheme").value=prefs.piece_theme;}if(gameMode==="friend"&&sharedSettings&&roomRole!==0){$("hostThemeNote").textContent="ظاهر تخته و مهره‌ها توسط میزبان انتخاب می‌شود؛ موسیقی فقط برای خودت است.";$("boardTheme").disabled=true;$("pieceTheme").disabled=true;}else{$("hostThemeNote").textContent=gameMode==="friend"?"انتخاب میزبان برای هر دو بازیکن یکسان نمایش داده می‌شود.":"این تنظیمات فقط برای خودت ذخیره می‌شود.";$("boardTheme").disabled=false;$("pieceTheme").disabled=false;}show("settings");}
 $("settingsBtn").onclick=$("settingsBtn2").onclick=openSettings;
 function closeSettings(){const target=settingsReturnScreen==="settings"?"home":settingsReturnScreen;if(state&&state.phase==="finished")show("resultPanel");else if(target==="friendPanel"&&gameMode==="friend"&&roomReady)show("gamePanel");else show(target);}
