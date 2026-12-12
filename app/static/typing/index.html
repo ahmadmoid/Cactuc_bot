@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#170407">
+<meta name="theme-color" content="#09090d">
 <title>CACTUC | تایپ سریع</title>
 <link rel="stylesheet" href="/static/typing/styles.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -11,46 +11,59 @@
 <body>
 <div class="ambient"><i class="cactus cactus-a">🌵</i><i class="cactus cactus-b">🌵</i><i class="cactus cactus-c">🌵</i><div class="embers"></div></div>
 <main class="app">
-<header class="topbar"><a href="/" class="back-home">← بازگشت</a><div class="brand">CACTUC <span>✦</span></div><div class="online"><i></i> آنلاین</div></header>
+<header class="topbar"><a href="/" class="back-home">← بازگشت</a><div class="brand"><b>CACTUC</b><span>✦</span></div><div class="online"><i></i> آنلاین</div></header>
 
 <section id="home" class="screen">
-  <div class="hero"><div class="hero-mark">⌨️</div><div class="eyebrow">CACTUC · NEON ARENA</div><h1>تایپ <span>سریع</span></h1><p>سرعتت را بسنج؛ رکوردت را بشکن!</p></div>
-  <div class="feature-grid"><div class="feature"><b>۲۰</b><small>ثانیه هر مرحله</small></div><div class="feature"><b>۳</b><small>ثانیه آماده‌باش</small></div><div class="feature"><b>∞</b><small>تمرین آزاد</small></div></div>
-  <div class="glass-card home-actions">
-    <button id="soloBtn" class="primary-btn">🎯 تمرین تک‌نفره</button>
-    <button id="createRoom" class="secondary-btn">🚀 ساخت اتاق مسابقه</button>
-    <p class="profile-note">برای تمرین تک‌نفره نیازی به ساخت پروفایل نیست.</p>
-    <p id="message" class="message" role="status"></p>
-  </div>
-  <div class="bottom-brand">CACTUC <span>|</span> تایپ سریع</div>
+ <div class="hero"><div class="hero-mark">⌨️</div><div class="eyebrow">CACTUC · NEON ARENA</div><h1>تایپ <span>سریع</span></h1><p>سرعتت را بسنج؛ رکوردت را بشکن!</p></div>
+ <div class="feature-grid"><div class="feature"><b>۳۰</b><small>ثانیه هر مرحله</small></div><div class="feature"><b>۳</b><small>ثانیه آماده‌باش</small></div><div class="feature"><b>۱۰</b><small>مرحله مسابقه</small></div></div>
+ <div class="glass-card home-actions">
+  <button id="soloBtn" class="choice-btn solo-choice">💎 شروع بازی تک‌نفره</button>
+  <button id="friendsBtn" class="choice-btn friends-choice">💪🏻 شروع بازی با دوستان</button>
+  <button id="settingsBtn" class="choice-btn settings-choice">⚙️ تنظیمات</button>
+  <p class="profile-note">تمرین تک‌نفره بدون نیاز به پروفایل · مسابقه دوستانه با ۲ تا ۱۰ بازیکن</p>
+  <p id="message" class="message" role="status"></p>
+ </div>
+ <div class="bottom-brand"><b>CACTUC</b> <span>|</span> تایپ سریع</div>
+</section>
+
+<section id="settings" class="screen" hidden>
+ <div class="section-title"><span class="eyebrow">PERSONAL SETTINGS</span><h2>تنظیمات تایپ سریع</h2></div>
+ <div class="glass-card settings-card">
+  <label class="setting-row"><span>اندازه متن مسابقه</span><select id="fontSize"><option value="small">کوچک</option><option value="medium" selected>متوسط</option><option value="large">بزرگ</option></select></label>
+  <label class="setting-row"><span>نمایش پس‌زمینه متحرک</span><input id="motionToggle" type="checkbox" checked></label>
+ </div>
+ <button id="settingsBack" class="quiet-btn">بازگشت</button>
 </section>
 
 <section id="lobby" class="screen" hidden>
-  <div class="section-title"><span class="eyebrow">PRIVATE ARENA</span><h2>اتاق مسابقه</h2><p>لینک دعوت را برای دوستانت بفرست.</p></div>
-  <div class="room-code-card"><small>کد اتاق</small><strong id="roomCode">------</strong><button id="inviteBtn" class="share-btn">↗ ارسال لینک دعوت</button><p id="inviteStatus" class="message"></p></div>
-  <div class="glass-card"><div class="list-heading"><span>بازیکنان حاضر</span><span id="playerCount">۱ از ۱۰</span></div><div id="players" class="players-list"></div></div>
-  <button id="startBtn" class="primary-btn" hidden>🚀 شروع مسابقه</button>
-  <button id="lobbyBack" class="quiet-btn">بازگشت</button>
-  <p id="lobbyHint" class="message"></p>
+ <div class="section-title"><span class="eyebrow">PRIVATE ARENA</span><h2>اتاق مسابقه</h2><p>لینک دعوت را برای دوستانت بفرست.</p></div>
+ <div class="room-code-card"><small>کد اتاق</small><strong id="roomCode">------</strong><button id="inviteBtn" class="share-btn">↗ ارسال لینک دعوت</button><p id="inviteStatus" class="message"></p></div>
+ <div class="glass-card"><div class="list-heading"><span>بازیکنان حاضر</span><span id="playerCount">۱ از ۱۰</span></div><div id="players" class="players-list"></div></div>
+ <button id="startBtn" class="primary-btn" hidden>🚀 شروع مسابقه</button><button id="lobbyBack" class="quiet-btn">بازگشت</button><p id="lobbyHint" class="message"></p>
 </section>
 
 <section id="game" class="screen" hidden>
-  <div class="game-heading"><div><span class="eyebrow">LIVE BATTLE</span><h2>میدان رقابت</h2><div id="roundLabel" class="round-label">مرحله ۱</div></div><div class="timer-box"><small>زمان باقی‌مانده</small><strong id="timer">۰۰:۲۰</strong><small id="readyText">آماده‌یی؟</small></div></div>
-  <div id="countdown" class="countdown" hidden><span id="countdownNumber">۳</span><small>آماده‌یی؟</small></div>
-  <div class="glass-card sentence-card"><div class="sentence-label">✦ متن مسابقه · دقیق تایپ کن</div><p id="raceText" class="race-text"></p></div>
-  <div class="glass-card typing-card"><label for="typingInput">با کیبورد اصلی گوشی تایپ کن</label><textarea id="typingInput" rows="3" placeholder="اینجا شروع به تایپ کن..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></textarea><div class="typing-hint">⌨️ کیبورد فارسی گوشی فعال می‌شود</div></div>
-  <div class="stats-grid"><div class="stat"><strong id="wpm">۰</strong><small>کلمه در دقیقه</small></div><div class="stat"><strong id="accuracy">۱۰۰٪</strong><small>دقت</small></div><div class="stat"><strong id="progress">۰٪</strong><small>پیشرفت</small></div></div>
-  <div class="glass-card"><div class="list-heading"><span>جدول زنده رقابت</span><span id="rankLabel">رتبه‌بندی</span></div><div id="raceResults" class="players-list"></div></div>
-  <div class="control-dock"><button id="pauseBtn" aria-label="توقف">⏸️</button><button id="playBtn" aria-label="ادامه">▶️</button><button id="nextBtn" aria-label="مرحله بعد">⏩️</button></div>
-  <div class="bottom-brand">CACTUC <span>|</span> تایپ سریع</div>
+ <div class="game-heading"><div><span class="eyebrow">CACTUC · TYPE RACE</span><h2>تایپ سریع</h2><div id="roundLabel" class="round-label">مرحله ۱ از ۱۰</div></div><div class="timer-box"><small>زمان باقی‌مانده</small><strong id="timer">۰۰:۳۰</strong><small id="readyText">آماده‌یی؟</small></div></div>
+ <div id="countdown" class="countdown" hidden><span id="countdownNumber">۳</span><small>آماده‌یی؟</small></div>
+ <div class="glass-card sentence-card"><div class="sentence-label">✦ متن مسابقه · دقیق تایپ کن</div><p id="raceText" class="race-text"></p></div>
+ <div class="glass-card typing-card"><label for="typingInput">با کیبورد اصلی گوشی تایپ کن</label><textarea id="typingInput" rows="2" placeholder="اینجا شروع به تایپ کن..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></textarea><div class="typing-hint">⌨️ کیبورد فارسی گوشی فعال می‌شود</div></div>
+ <div class="stats-grid"><div class="stat"><strong id="wpm">۰</strong><small>کلمه در دقیقه</small></div><div class="stat"><strong id="accuracy">۱۰۰٪</strong><small>دقت</small></div><div class="stat"><strong id="progress">۰٪</strong><small>پیشرفت</small></div></div>
+ <div class="glass-card leaderboard-card"><div class="list-heading"><span>جدول زنده رقابت</span><span id="rankLabel">رتبه‌بندی</span></div><div id="raceResults" class="players-list"></div></div>
+ <div class="control-dock"><button id="pauseBtn" aria-label="توقف">⏸️</button><button id="playBtn" aria-label="ادامه">▶️</button><button id="nextBtn" aria-label="مرحله بعد">⏩️</button></div>
+ <div class="bottom-brand"><b>CACTUC</b> <span>|</span> تایپ سریع</div>
 </section>
 
 <section id="result" class="screen" hidden>
-  <div class="winner-orbit">🏆</div><div class="eyebrow">ROUND COMPLETED</div><h1 class="result-heading">نتیجه مرحله</h1><p class="result-subtitle">آمار دقیق عملکرد تو</p>
-  <div class="result-stats"><div><strong id="finalWpm">۰</strong><small>کلمه در دقیقه</small></div><div><strong id="finalAccuracy">۰٪</strong><small>دقت</small></div><div><strong id="finalScore">۰</strong><small>امتیاز</small></div></div>
-  <div id="finalResults" class="glass-card final-results"></div>
-  <button id="againBtn" class="primary-btn">⏩️ مرحله بعد · ۳ ثانیه آماده‌باش</button>
-  <button id="homeBtn" class="quiet-btn">بازگشت به خانه</button>
+ <div class="winner-orbit">🏆</div><div class="eyebrow">ROUND COMPLETED</div><h1 class="result-heading" id="resultHeading">نتیجه مرحله</h1><p class="result-subtitle" id="resultSubtitle">آمار دقیق عملکرد تو</p>
+ <div class="result-stats"><div><strong id="finalWpm">۰</strong><small>کلمه در دقیقه</small></div><div><strong id="finalWords">۰</strong><small>کلمه تایپ‌شده</small></div><div><strong id="finalChars">۰</strong><small>حرف درست</small></div></div>
+ <div id="finalResults" class="glass-card final-results"></div>
+ <button id="againBtn" class="primary-btn">مرحله بعد</button><button id="homeBtn" class="quiet-btn">بازگشت به خانه</button>
+</section>
+
+<section id="final" class="screen" hidden>
+ <div class="winner-orbit">🏆</div><div class="eyebrow">TOURNAMENT COMPLETED</div><h1 class="result-heading">قهرمانان مسابقه</h1><p class="result-subtitle">نتیجه نهایی پس از ۱۰ مرحله</p>
+ <div id="podium" class="podium"></div><div class="glass-card"><div class="list-heading"><span>جدول نهایی امتیازها</span><span>۱۰ مرحله</span></div><div id="finalLeaderboard" class="players-list"></div></div>
+ <button id="finalHome" class="primary-btn">بازگشت به خانه</button>
 </section>
 </main>
 <script src="/static/typing/app.js"></script>
