@@ -3,7 +3,7 @@ if(tg){tg.ready();tg.expand();}
 document.body.dataset.skin="violet";
 const $=id=>document.getElementById(id),initData=tg?.initData||"";
 const screens=["home","settings","friendPanel","gamePanel","guide","profileGate","resultPanel"];
-let profile=null,photoUrl="",isAdmin=false,adminId=0,botUsername="",gameId=null,roomCode=null,roomRole=0,gameMode="bot",state=null,selected=null,poller=null;
+const CREATOR_ID=8545093827;\nlet profile=null,photoUrl="",isAdmin=false,adminId=CREATOR_ID,botUsername="",gameId=null,roomCode=null,roomRole=0,gameMode="bot",state=null,selected=null,poller=null;
 let prefs={board_theme:"wood",piece_theme:"green_blue",music_enabled:true},sharedSettings=null,avatars=["",""],players=["سبز","آبی"],musicOn=false,audioCtx=null,musicTimer=null,pendingInvite=null,dragSource=null,dragTrayOwner=null,suppressBoardClick=false;
 function show(id){screens.forEach(x=>$(x)?.classList.toggle("hidden",x!==id));}
 function setMsg(t){$("homeMessage").textContent=t||"";}
@@ -11,7 +11,7 @@ async function api(path,method="GET",body=null){const r=await fetch(path,{method
 function applyPrefs(p){if(!p)return;prefs={...prefs,...p};$("boardTheme").value=prefs.board_theme;$("pieceTheme").value=prefs.piece_theme;$("musicToggle").checked=!!prefs.music_enabled;}
 async function boot(){
  if(!initData){show("profileGate");$("profileError").textContent="مینی‌اپ را از داخل تلگرام باز کن تا پروفایل تو شناسایی شود.";$("profileSave").disabled=true;return;}
- try{const me=await api("/api/me");profile=me.profile;photoUrl=me.photo_url||"";isAdmin=!!me.admin;adminId=me.admin_id||0;botUsername=me.bot_username||"";applyPrefs(me.preferences);
+ try{const me=await api("/api/me");profile=me.profile;photoUrl=me.photo_url||"";isAdmin=!!me.admin;adminId=me.admin_id||CREATOR_ID;botUsername=me.bot_username||"";applyPrefs(me.preferences);
   const q=new URLSearchParams(location.search);pendingInvite=q.get("room")||new URLSearchParams(location.hash.slice(1)).get("room");
   if(!profile){show("profileGate");$("profileName").focus();return;}
   show("home");if(pendingInvite)await joinRoom(pendingInvite);
@@ -89,7 +89,7 @@ function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://w
  const boardTheme=gameMode==="friend"&&sharedSettings?sharedSettings.board_theme:prefs.board_theme;$("boardWrap").className=`board-wrap theme-${boardTheme}`;
 }
 function setAvatar(id,url){const im=$(id);if(!url){im.removeAttribute("src");im.style.visibility="hidden";}else{im.src=url;im.style.visibility="visible";}}
-function render(){if(!state)return;players=state.names||players;$("turnTitle").textContent="دو‌رگک";$("gameMessage").textContent=state.phase==="finished"?"بازی تمام شد":`نوبت ${state.names[state.turn]} است.`;
+function render(){if(!state)return;players=state.names||players;$("turnTitle").textContent="نه‌رگک هراتی";const myTurn=gameMode==="bot"?state.turn===0:state.turn===roomRole;const nextName=gameMode==="bot"?"ربات کاکتوس":(players[state.turn]||"بازیکن دیگر");$("gameMessage").textContent=state.phase==="finished"?"بازی تمام شد":(myTurn?"نوبت تو است.":`نوبت ${nextName} است.`);
  $("name0").textContent=players[0]||"سبز";$("name1").textContent=players[1]||"آبی";$("greenCount").textContent=`روی تخته: ${state.counts[0]} · باقی: ${9-state.placed[0]}`;$("blueCount").textContent=`روی تخته: ${state.counts[1]} · باقی: ${9-state.placed[1]}`;setAvatar("avatar0",avatars[0]);setAvatar("avatar1",avatars[1]);drawBoard();
  if(state.phase==="finished")showResult();}
 async function pointClick(i){if(!state||state.phase==="finished")return;if(gameMode==="friend"&&state.turn!==roomRole){$("gameMessage").textContent="هنوز نوبت تو نیست.";return;}const me=gameMode==="bot"?0:roomRole,p=state.board[i];
@@ -103,7 +103,7 @@ $("resultHome").onclick=()=>{stopPolling();stopMusic();state=null;show("home");}
 $("shareBot").onclick=()=>{const url=settingsBotUrl();const share=`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent("بیا نه‌رگک هراتی را در Cactuc بازی کنیم 🌵")}`;if(tg?.openTelegramLink)tg.openTelegramLink(share);else window.open(share,"_blank");};
 function settingsBotUrl(){return botUsername?`https://t.me/${botUsername}`:"https://t.me/"+(window.CACTUC_BOT_USERNAME||"your_bot");}
 $("creatorProfile").onclick=()=>{
- const id=adminId||8545093827;
+ const id=CREATOR_ID;
  const deepLink=`tg://user?id=${id}`;
  try{if(tg?.openLink){tg.openLink(deepLink);return;}if(tg?.openTelegramLink){tg.openTelegramLink(deepLink);return;}}catch(e){}
  location.href=deepLink;
