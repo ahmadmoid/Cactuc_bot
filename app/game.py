@@ -34,6 +34,10 @@ def new_game(player_names=None):
         "turn": 0,
         "phase": "placing",
         "pending_capture": False,
+        # Each exact three-point line can earn one capture per game.
+        # This prevents repeatedly opening/closing the same mill to burn pieces.
+        "used_mills": [[], []],
+        "pending_mill": None,
         "winner": None,
         "message": "نوبت سبز: مهره اول را بگذار.",
         "names": player_names or ["سبز", "آبی"],
@@ -48,6 +52,18 @@ def is_mill(board, point, player):
 
 def mills_for(board, player):
     return [m for m in MILLS if all(board[x] == player for x in m)]
+
+def _mill_key(mill):
+    return tuple(sorted(mill))
+
+def _new_eligible_mill(state, point, player):
+    """Return a newly completed mill that has not already earned a capture."""
+    used = {_mill_key(m) for m in state.get("used_mills", [[], []])[player]}
+    for mill in MILLS:
+        if point in mill and all(state["board"][x] == player for x in mill):
+            if _mill_key(mill) not in used:
+                return mill
+    return None
 
 def removable_points(board, opponent):
     pieces = [i for i,x in enumerate(board) if x == opponent]
@@ -105,8 +121,10 @@ def place(state, point):
     state["board"][point] = p
     state["placed"][p] += 1
     state["last_move"] = {"type":"place","to":point,"player":p}
-    if is_mill(state["board"], point, p):
+    mill = _new_eligible_mill(state, point, p)
+    if mill:
         state["pending_capture"] = True
+        state["pending_mill"] = list(mill)
         state["message"] = f"قطار ساختی! یک مهره {state['names'][1-p]} را بسوزان."
     else:
         _switch_turn(state)
@@ -127,8 +145,10 @@ def move(state, src, dst):
     state["board"][src] = None
     state["board"][dst] = p
     state["last_move"] = {"type":"move","from":src,"to":dst,"player":p}
-    if is_mill(state["board"], dst, p):
+    mill = _new_eligible_mill(state, dst, p)
+    if mill:
         state["pending_capture"] = True
+        state["pending_mill"] = list(mill)
         state["message"] = f"قطار ساختی! یک مهره {state['names'][1-p]} را بسوزان."
     else:
         _switch_turn(state)
@@ -145,6 +165,10 @@ def capture(state, point):
         raise ValueError("طبق قانون، اول باید مهره‌ای بیرون از قطار را بسوزانی.")
     state["board"][point] = None
     state["pending_capture"] = False
+    mill = state.get("pending_mill")
+    if mill:
+        state.setdefault("used_mills", [[], []])[p].append(list(mill))
+    state["pending_mill"] = None
     state["last_move"] = {"type":"capture","at":point,"player":p}
     if state["phase"] == "placing":
         _switch_turn(state)
