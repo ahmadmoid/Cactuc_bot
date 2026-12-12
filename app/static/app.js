@@ -10,14 +10,22 @@ function setMsg(t){$("homeMessage").textContent=t||"";}
 async function api(path,method="GET",body=null){const r=await fetch(path,{method,headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData},body:body===null?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({detail:"پاسخ سرور قابل خواندن نیست."}));if(!r.ok)throw new Error(d.detail||"خطای ارتباط با سرور");return d;}
 function applyPrefs(p){if(!p)return;prefs={...prefs,...p};$("boardTheme").value=prefs.board_theme;$("pieceTheme").value=prefs.piece_theme;$("musicToggle").checked=!!prefs.music_enabled;}
 async function boot(){
- if(!initData){show("profileGate");$("profileError").textContent="مینی‌اپ را از داخل تلگرام باز کن تا پروفایل تو شناسایی شود.";$("profileSave").disabled=true;return;}
- try{const me=await api("/api/me");profile=me.profile;photoUrl=me.photo_url||"";isAdmin=!!me.admin;adminId=me.admin_id||0;botUsername=me.bot_username||"";applyPrefs(me.preferences);
-  const q=new URLSearchParams(location.search);pendingInvite=q.get("room")||new URLSearchParams(location.hash.slice(1)).get("room");
-  if(!profile){show("profileGate");$("profileName").focus();return;}
-  show("home");if(pendingInvite)await joinRoom(pendingInvite);
- }catch(e){show("profileGate");$("profileError").textContent=e.message;}
+ if(!initData){show("home");setMsg("برای بازی آنلاین، مینی‌اپ را از داخل تلگرام باز کن.");return;}
+ try{
+  const me=await api("/api/me");
+  profile=me.profile||null;
+  photoUrl=me.photo_url||"";
+  isAdmin=!!me.admin;adminId=me.admin_id||0;botUsername=me.bot_username||"";
+  // The Telegram account name is used directly; no registration/profile form.
+  const telegramName=(me.display_name||"بازیکن").trim();
+  profile={...(profile||{}),display_name:telegramName};
+  applyPrefs(me.preferences);
+  const q=new URLSearchParams(location.search);
+  pendingInvite=q.get("room")||new URLSearchParams(location.hash.slice(1)).get("room");
+  show("home");
+  if(pendingInvite)await joinRoom(pendingInvite);
+ }catch(e){show("home");setMsg(e.message);}
 }
-$("profileSave").onclick=async()=>{const name=$("profileName").value.trim();if(!name||name.length>32){$("profileError").textContent="نام باید بین ۱ تا ۳۲ حرف باشد.";return;}try{const d=await api("/api/profile","POST",{display_name:name});profile=d.profile;$("profileError").textContent="پروفایل ساخته شد ❤️";show("home");if(pendingInvite)await joinRoom(pendingInvite);}catch(e){$("profileError").textContent=e.message;}};
 $("botBtn").onclick=async()=>{try{stopPolling();stopMusic();gameMode="bot";const d=await api("/api/game/bot/new","POST",{});gameId=d.game_id;state=d.state;sharedSettings=null;avatars=[photoUrl,""];players=state.names;applyPrefs(d.preferences);selected=null;show("gamePanel");$("gameMode").textContent="بازی با ربات کاکتوس";render();}catch(e){setMsg(e.message);}};
 $("friendBtn").onclick=()=>{show("friendPanel");$("roomInfo").textContent="";$("inviteActions").classList.add("hidden");};
 function openSettings(){if(gameMode==="friend"&&sharedSettings){$("boardTheme").value=sharedSettings.board_theme;$("pieceTheme").value=sharedSettings.piece_theme;}else{$("boardTheme").value=prefs.board_theme;$("pieceTheme").value=prefs.piece_theme;}if(gameMode==="friend"&&sharedSettings&&roomRole!==0){$("hostThemeNote").textContent="ظاهر تخته و مهره‌ها توسط میزبان انتخاب می‌شود؛ موسیقی فقط برای خودت است.";$("boardTheme").disabled=true;$("pieceTheme").disabled=true;}else{$("hostThemeNote").textContent=gameMode==="friend"?"انتخاب میزبان برای هر دو بازیکن یکسان نمایش داده می‌شود.":"این تنظیمات فقط برای خودت ذخیره می‌شود.";$("boardTheme").disabled=false;$("pieceTheme").disabled=false;}show("settings");}
