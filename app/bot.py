@@ -74,26 +74,6 @@ def typing_miniapp_button(room_code):
     )
 
 
-def rps_miniapp_button(room_code):
-    if not settings.public_base_url:
-        return None
-
-    url = (
-        settings.public_base_url.rstrip("/")
-        + f"/static/rps/index.html?room={room_code}"
-    )
-
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="✊ ورود به اتاق سنگ‌کاغذ‌قیچی",
-                    web_app=WebAppInfo(url=url),
-                )
-            ]
-        ]
-    )
-
 
 def build_dispatcher():
     dp = Dispatcher(storage=MemoryStorage())
@@ -111,16 +91,6 @@ def build_dispatcher():
         )
 
         await message.answer(welcome, reply_markup=menu())
-
-        # Existing Rock-Paper-Scissors invitation.
-        if args.startswith("rps_"):
-            kb = rps_miniapp_button(args[4:])
-            if kb:
-                await message.answer(
-                    "دوستت تو را به مسابقه سنگ‌کاغذ‌قیچی دعوت کرده است! ✊",
-                    reply_markup=kb,
-                )
-            return
 
         # New Persian typing-race invitation: /start type_ROOMCODE
         if args.startswith("type_"):
@@ -176,7 +146,8 @@ def build_dispatcher():
             "۲) بازی با ربات یا دوست را انتخاب کن.\n"
             "۳) هر نفر ۹ مهره دارد؛ مهره‌ها یکی‌یکی و نوبتی گذاشته می‌شوند.\n"
             "۴) با ساختن قطار، یک مهره حریف به گردوی وسط می‌رود.\n"
-            "۵) پس از گذاشتن ۱۸ مهره، حرکت فقط خانه‌به‌خانه و کشویی است.",
+            "۵) پس از گذاشتن ۱۸ مهره، حرکت فقط خانه‌به‌خانه و کشویی است.\n"
+            "برای مسابقه تایپ سریع، گزینه مربوط به آن را در مینی‌اپ باز کن.",
             reply_markup=menu(),
         )
 
