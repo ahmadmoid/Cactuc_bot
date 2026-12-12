@@ -59,6 +59,202 @@ def current_user(request: Request, require_profile=True):
         raise HTTPException(403, "ابتدا پروفایل خود را بساز.")
     return user, profile
 
+
+
+# Rock-Paper-Scissors rooms are isolated from the Nah Ragak game state.
+RPS_ROOMS: Dict[str, Dict[str, Any]] = {}
+RPS_CHOICES = {"rock", "paper", "scissors"}
+RPS_PENALTIES = [
+    "برای برنده یک لقب خنده‌دار انتخاب کن! 😂",
+    "با سه ایموجی حالت الانت را نشان بده.",
+    "یک جوک کوتاه تعریف کن.",
+    "یک شعر دوخطی درباره شکستت بساز.",
+    "برای قهرمان این دور یک شعار تشویقی بنویس.",
+    "تا دور بعد خودت را «استاد قیچی» صدا کن! ✂️",
+    "یک جمله خیلی رسمی برای عذرخواهی از سنگ بنویس.",
+]
+
+def rps_outcome(a, b):
+    if a == b:
+        return 0
+    if (a, b) in {("rock", "scissors"), ("scissors", "paper"), ("paper", "rock")}:
+        return 1
+    return -1
+
+def rps_resolve(room):
+    if room["phase"] != "choosing":
+        return
+    players = room["players"]
+    now = time.time()
+    if any(p["choice"] is None for p in players) and now < room["deadline"]:
+        return
+    scores = []
+    for i, p in enumerate(players):
+        if p["choice"] is None:
+            scores.append(-999)
+        else:
+            scores.append(sum(rps_outcome(p["choice"], q["choice"]) for j, q in enumerate(players)
+                              if i != j and q["choice"] is not None))
+    valid_scores = [v for v in scores if v != -999]
+    high = max(valid_scores) if valid_scores else 0
+    low = min(valid_scores) if valid_scores else 0
+    for i, p in enumerate(players):
+        p["round_result"] = ("بدون انتخاب" if p["choice"] is None else
+                             "برنده" if scores[i] == high and high > 0 else
+                             "بازنده" if scores[i] == low and (low < high or p["choice"] is None) else
+                             "مساوی")
+        if p["round_result"] == "برنده":
+            p["score"] += 3
+        if p["round_result"] in {"بازنده", "بدون انتخاب"}:
+            p["penalty"] = secrets.choice(RPS_PENALTIES)
+        else:
+            p["penalty"] = None
+    room["phase"] = "result"
+    room["resolved_at"] = now
+
+def rps_public(room, user_id):
+    rps_resolve(room)
+    is_result = room["phase"] == "result"
+    me = next((p for p in room["players"] if p["id"] == user_id), None)
+    return {
+        "code": room["code"], "phase": room["phase"], "round": room["round"],
+        "deadline": room.get("deadline"), "host": room["host"] == user_id,
+        "my_name": me["name"] if me else "",
+        "my_penalty_done": bool(me.get("penalty_done")) if me else False,
+        "invite_url": (f"https://t.me/{settings.bot_username}?start=rps_{room['code']}" if settings.bot_username else ""),
+        "players": [{
+            "name": p["name"], "avatar": p.get("avatar", ""),
+            "score": p["score"], "submitted": p["choice"] is not None,
+            "choice": p["choice"] if is_result else None,
+            "result": p.get("round_result") if is_result else None,
+            "penalty": p.get("penalty") if is_result and p["id"] == user_id else None,
+            "penalty_done": p.get("penalty_done", False)
+        } for p in room["players"]],
+        "my_choice": me["choice"] if me else None,
+        "my_penalty": me.get("penalty") if is_result and me else None,
+        "min_players": 2, "max_players": 10
+    }
+
+def rps_member(code, user_id):
+    room = RPS_ROOMS.get(code.upper())
+    if not room:
+        raise HTTPException(404, "اتاق سنگ‌کاغذ‌قیچی پیدا نشد؛ شاید سرور دوباره راه‌اندازی شده باشد.")
+    if not any(p["id"] == user_id for p in room["players"]):
+        raise HTTPException(403, "عضو این اتاق نیستی؛ از لینک دعوت وارد شو.")
+    return room
+
+
+
+@app.post("/api/rps/rooms")
+async def rps_create_room(request: Request):
+    user, profile = current_user(request)
+    code = secrets.token_hex(3).upper()
+    while code in RPS_ROOMS:
+        code = secrets.token_hex(3).upper()
+    room = {
+        "code": code, "host": user["id"], "phase": "waiting", "round": 0,
+        "deadline": None, "players": [{
+            "id": user["id"], "name": profile["display_name"],
+            "avatar": user.get("photo_url", ""), "score": 0, "choice": None,
+            "round_result": None, "penalty": None, "penalty_done": False
+        }]
+    }
+    RPS_ROOMS[code] = room
+    invite = f"https://t.me/{settings.bot_username}?start=rps_{code}" if settings.bot_username else ""
+    return {"state": rps_public(room, user["id"]), "invite_url": invite}
+
+@app.post("/api/rps/rooms/{code}/join")
+async def rps_join_room(code: str, request: Request):
+    user, profile = current_user(request)
+    room = RPS_ROOMS.get(code.upper())
+    if not room:
+        raise HTTPException(404, "اتاق پیدا نشد یا سرور دوباره راه‌اندازی شده است.")
+    existing = next((p for p in room["players"] if p["id"] == user["id"]), None)
+    if not existing:
+        if room["phase"] != "waiting":
+            raise HTTPException(409, "این مسابقه شروع شده؛ از میزبان بخواه اتاق تازه بسازد.")
+        if len(room["players"]) >= 10:
+            raise HTTPException(409, "ظرفیت اتاق ۱۰ نفر است و تکمیل شده.")
+        room["players"].append({
+            "id": user["id"], "name": profile["display_name"],
+            "avatar": user.get("photo_url", ""), "score": 0, "choice": None,
+            "round_result": None, "penalty": None, "penalty_done": False
+        })
+    return {"state": rps_public(room, user["id"])}
+
+@app.get("/api/rps/rooms/{code}")
+async def rps_room_state(code: str, request: Request):
+    user, _ = current_user(request)
+    room = rps_member(code, user["id"])
+    return {"state": rps_public(room, user["id"])}
+
+@app.post("/api/rps/rooms/{code}/start")
+async def rps_start_round(code: str, request: Request):
+    user, _ = current_user(request)
+    room = rps_member(code, user["id"])
+    if room["host"] != user["id"]:
+        raise HTTPException(403, "فقط میزبان می‌تواند دور بازی را شروع کند.")
+    if len(room["players"]) < 2:
+        raise HTTPException(409, "برای شروع حداقل دو بازیکن لازم است.")
+    if room["phase"] == "choosing":
+        raise HTTPException(409, "این دور در حال اجراست.")
+    room["round"] += 1
+    room["phase"] = "choosing"
+    room["deadline"] = time.time() + 15
+    for p in room["players"]:
+        p["choice"] = None
+        p["round_result"] = None
+        p["penalty"] = None
+        p["penalty_done"] = False
+    return {"state": rps_public(room, user["id"])}
+
+@app.post("/api/rps/rooms/{code}/choose")
+async def rps_choose(code: str, request: Request):
+    user, _ = current_user(request)
+    room = rps_member(code, user["id"])
+    data = await request.json()
+    choice = data.get("choice")
+    if choice not in RPS_CHOICES:
+        raise HTTPException(400, "انتخاب معتبر نیست.")
+    if room["phase"] != "choosing":
+        raise HTTPException(409, "اکنون زمان انتخاب نیست.")
+    if time.time() >= room["deadline"]:
+        rps_resolve(room)
+        raise HTTPException(409, "زمان انتخاب تمام شده است.")
+    player = next(p for p in room["players"] if p["id"] == user["id"])
+    if player["choice"] is not None:
+        raise HTTPException(409, "انتخابت قبلاً قفل شده است.")
+    player["choice"] = choice
+    rps_resolve(room)
+    return {"state": rps_public(room, user["id"])}
+
+@app.post("/api/rps/rooms/{code}/next")
+async def rps_next_round(code: str, request: Request):
+    user, _ = current_user(request)
+    room = rps_member(code, user["id"])
+    if room["host"] != user["id"]:
+        raise HTTPException(403, "فقط میزبان می‌تواند دور بعد را شروع کند.")
+    rps_resolve(room)
+    if room["phase"] != "result":
+        raise HTTPException(409, "هنوز نتیجه دور قبلی آماده نیست.")
+    room["phase"] = "waiting"
+    return {"state": rps_public(room, user["id"])}
+
+@app.post("/api/rps/rooms/{code}/penalty")
+async def rps_penalty(code: str, request: Request):
+    user, _ = current_user(request)
+    room = rps_member(code, user["id"])
+    if room["phase"] != "result":
+        raise HTTPException(409, "هنوز جریمه‌ای برای انجام وجود ندارد.")
+    player = next(p for p in room["players"] if p["id"] == user["id"])
+    data = await request.json()
+    action = data.get("action")
+    if action not in {"done", "skip"}:
+        raise HTTPException(400, "عملیات معتبر نیست.")
+    player["penalty_done"] = True
+    player["penalty_skipped"] = action == "skip"
+    return {"state": rps_public(room, user["id"])}
+
 @app.post("/telegram/webhook")
 async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: str = Header(default="")):
     if not bot:
