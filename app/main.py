@@ -125,7 +125,7 @@ def type_cleanup():
     for code, room in TYPE_ROOMS.items():
         if room["phase"] == "waiting" and now >= room["expires_at"]:
             expired_codes.append(code)
-        elif room["phase"] == "finished" and now >= room["expires_at"]:
+        elif room["phase"] in ("finished", "tournament_finished") and now >= room["expires_at"]:
             expired_codes.append(code)
 
     for code in expired_codes:
@@ -133,26 +133,44 @@ def type_cleanup():
 
 
 def type_finish(room: Dict[str, Any]):
-    if room["phase"] == "finished":
+    if room["phase"] in ("finished", "tournament_finished"):
         return
 
     ordered = sorted(
         room["players"].values(),
         key=lambda player: (
-            player["progress"],
-            player["wpm"],
-            player["accuracy"],
+            player.get("round_score", 0),
+            player.get("wpm", 0),
+            player.get("accuracy", 0),
         ),
         reverse=True,
     )
-
+    round_rows = []
     for place, player in enumerate(ordered, start=1):
         player["place"] = place
+        player["total_score"] = player.get("total_score", 0) + player.get("round_score", 0)
+        player["total_words"] = player.get("total_words", 0) + player.get("round_words", 0)
+        player["total_chars"] = player.get("total_chars", 0) + player.get("round_chars", 0)
+        player["wpm_sum"] = player.get("wpm_sum", 0) + player.get("wpm", 0)
+        player["rounds_played"] = player.get("rounds_played", 0) + 1
+        round_rows.append({
+            "name": player["name"],
+            "photo_url": player.get("photo_url", ""),
+            "round_score": player.get("round_score", 0),
+            "round_words": player.get("round_words", 0),
+            "round_chars": player.get("round_chars", 0),
+            "wpm": player.get("wpm", 0),
+            "accuracy": player.get("accuracy", 100),
+            "place": place,
+        })
 
+    room.setdefault("round_history", []).append({
+        "round_number": room.get("round_number", 1),
+        "results": round_rows,
+    })
     room["phase"] = "finished"
     room["finished_at"] = time.time()
-    room["expires_at"] = time.time() + 45
-
+    room["expires_at"] = time.time() + 180
 
 def type_get_member(code: str, user_id: int):
     type_cleanup()
@@ -175,36 +193,45 @@ def type_get_member(code: str, user_id: int):
 
 def type_state(room: Dict[str, Any], user_id: int):
     now = time.time()
-
     if room["phase"] == "playing" and now >= room["deadline"]:
         type_finish(room)
 
     players = []
     for uid, player in room["players"].items():
+        rounds_played = max(1, player.get("rounds_played", 0))
         players.append({
             "name": player["name"],
             "photo_url": player.get("photo_url", ""),
             "is_me": str(uid) == str(user_id),
-            "progress": player["progress"],
-            "wpm": player["wpm"],
-            "accuracy": player["accuracy"],
-            "finished": player["finished"],
-            "place": player["place"],
+            "progress": player.get("progress", 0),
+            "wpm": player.get("wpm", 0),
+            "accuracy": player.get("accuracy", 100),
+            "finished": player.get("finished", False),
+            "place": player.get("place"),
+            "round_score": player.get("round_score", 0),
+            "round_words": player.get("round_words", 0),
+            "round_chars": player.get("round_chars", 0),
+            "total_score": player.get("total_score", 0),
+            "total_words": player.get("total_words", 0),
+            "total_chars": player.get("total_chars", 0),
+            "total_wpm": int(player.get("wpm_sum", 0) / rounds_played),
         })
 
-    players.sort(
-        key=lambda player: (
-            player["place"] if player["place"] is not None else 999,
-            -player["progress"],
-        )
-    )
+    if room["phase"] in ("finished", "tournament_finished"):
+        players.sort(key=lambda player: (
+            -player["total_score"], -player["total_wpm"], -player["total_chars"]
+        ))
+    else:
+        players.sort(key=lambda player: (-player["progress"], -player["wpm"]))
 
     remaining = 0
     if room["phase"] == "playing":
         remaining = max(0, int(room["deadline"] - now + 0.999))
 
     my_player = room["players"].get(str(user_id), {})
-
+    final_results = sorted(players, key=lambda player: (
+        -player["total_score"], -player["total_wpm"], -player["total_chars"]
+    ))
     return {
         "code": room["code"],
         "phase": room["phase"],
@@ -217,12 +244,15 @@ def type_state(room: Dict[str, Any], user_id: int):
         "players": players,
         "invite_url": room["invite_url"],
         "remaining": remaining,
+        "round_number": room.get("round_number", 1),
+        "rounds_total": 10,
+        "round_history": room.get("round_history", []),
+        "final_results": final_results if room["phase"] == "tournament_finished" else [],
     }
 
 
 def type_response(room: Dict[str, Any], user_id: int):
     return {"state": type_state(room, user_id)}
-
 
 @app.post("/api/type/rooms")
 async def type_create_room(request: Request):
@@ -244,6 +274,8 @@ async def type_create_room(request: Request):
         "code": code,
         "host": user_id,
         "phase": "waiting",
+        "round_number": 1,
+        "round_history": [],
         "sentence": "",
         "started_at": None,
         "deadline": None,
@@ -259,6 +291,9 @@ async def type_create_room(request: Request):
                 "finished": False,
                 "place": None,
                 "typed": "",
+                "round_score": 0, "round_words": 0, "round_chars": 0,
+                "total_score": 0, "total_words": 0, "total_chars": 0,
+                "wpm_sum": 0, "rounds_played": 0,
             }
         },
     }
@@ -302,6 +337,9 @@ async def type_join_room(code: str, request: Request):
         "finished": False,
         "place": None,
         "typed": "",
+        "round_score": 0, "round_words": 0, "round_chars": 0,
+        "total_score": 0, "total_words": 0, "total_chars": 0,
+        "wpm_sum": 0, "rounds_played": 0,
     }
 
     return type_response(room, user["id"])
@@ -309,14 +347,14 @@ async def type_join_room(code: str, request: Request):
 
 @app.get("/api/type/rooms/{code}")
 async def type_room_state(code: str, request: Request):
-    user, _ = current_user(request)
+    user, _ = current_user(request, require_profile=False)
     room = type_get_member(code, user["id"])
     return type_response(room, user["id"])
 
 
 @app.post("/api/type/rooms/{code}/start")
 async def type_start_room(code: str, request: Request):
-    user, _ = current_user(request)
+    user, _ = current_user(request, require_profile=False)
     room = type_get_member(code, user["id"])
 
     if room["host"] != str(user["id"]):
@@ -347,8 +385,9 @@ async def type_start_room(code: str, request: Request):
 
     room["sentence"] = sentence
     room["phase"] = "playing"
+    room["round_number"] = 1
     room["started_at"] = time.time() + 3  # synchronized 3-second ready countdown
-    room["deadline"] = room["started_at"] + 20
+    room["deadline"] = room["started_at"] + 30
     room["expires_at"] = room["deadline"] + 30
 
     return type_response(room, user["id"])
@@ -356,7 +395,7 @@ async def type_start_room(code: str, request: Request):
 
 @app.post("/api/type/rooms/{code}/progress")
 async def type_progress(code: str, request: Request):
-    user, _ = current_user(request)
+    user, _ = current_user(request, require_profile=False)
     room = type_get_member(code, user["id"])
 
     if room["phase"] != "playing":
@@ -368,40 +407,36 @@ async def type_progress(code: str, request: Request):
 
     user_id = str(user["id"])
     player = room["players"][user_id]
-
-    if player["finished"]:
+    if player.get("finished"):
         return type_response(room, user["id"])
 
     data = await request.json()
     typed = type_clean(data.get("typed", ""))
     target = type_clean(room["sentence"])
     typed = typed[:len(target)]
-
-    correct = sum(
-        1 for index, char in enumerate(typed)
-        if index < len(target) and char == target[index]
-    )
-
-    progress = int((correct / max(1, len(target))) * 100)
+    correct = sum(1 for index, char in enumerate(typed) if index < len(target) and char == target[index])
+    words = len([word for word in typed.split(" ") if word])
     elapsed = max(1, time.time() - room["started_at"])
-    wpm = int((correct / 5) / (elapsed / 60))
+    wpm = int((words / elapsed) * 60)
     accuracy = int((correct / max(1, len(typed))) * 100)
+    progress = int((correct / max(1, len(target))) * 100)
 
     player["typed"] = typed
     player["progress"] = min(100, progress)
     player["wpm"] = max(0, wpm)
     player["accuracy"] = min(100, accuracy)
+    player["round_words"] = words
+    player["round_chars"] = correct
+    player["round_score"] = correct
 
-    if typed == target:
-        player["progress"] = 100
+    if bool(data.get("finished")) or typed == target:
         player["finished"] = True
+        player["progress"] = min(100, progress)
 
-    # End only after everyone finishes, or when the 120-second timer expires.
-    if all(item["finished"] for item in room["players"].values()):
+    if all(item.get("finished") for item in room["players"].values()):
         type_finish(room)
 
     return type_response(room, user["id"])
-
 
 
 
@@ -413,23 +448,37 @@ async def type_next_round(code: str, request: Request):
         raise HTTPException(403, "فقط میزبان می‌تواند مرحله بعد را شروع کند")
     if room["phase"] != "finished":
         raise HTTPException(409, "مرحله فعلی هنوز تمام نشده است")
+
+    if room.get("round_number", 1) >= 10:
+        room["phase"] = "tournament_finished"
+        room["finished_at"] = time.time()
+        room["expires_at"] = time.time() + 600
+        return type_response(room, user["id"])
+
     used = room.get("used_sentences", [])
-    available = [s for s in TYPE_SENTENCES if s not in used]
+    available = [sentence for sentence in TYPE_SENTENCES if sentence not in used]
     if not available:
         used = []
         available = TYPE_SENTENCES[:]
     sentence = random.choice(available)
     used.append(sentence)
     room["used_sentences"] = used
-    now = time.time() + 3  # synchronized 3-second ready countdown
+
+    now = time.time() + 3
+    room["round_number"] = room.get("round_number", 1) + 1
     room["sentence"] = sentence
     room["phase"] = "playing"
     room["started_at"] = now
-    room["deadline"] = now + 20
-    room["expires_at"] = room["deadline"] + 30
+    room["deadline"] = now + 30
+    room["expires_at"] = room["deadline"] + 180
     for player in room["players"].values():
-        player.update({"progress": 0, "wpm": 0, "accuracy": 100, "finished": False, "place": None, "typed": ""})
+        player.update({
+            "progress": 0, "wpm": 0, "accuracy": 100,
+            "finished": False, "place": None, "typed": "",
+            "round_score": 0, "round_words": 0, "round_chars": 0,
+        })
     return type_response(room, user["id"])
+
 
 # =========================
 # Existing Cactuc application
