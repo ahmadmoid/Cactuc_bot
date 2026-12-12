@@ -164,39 +164,99 @@ def apply_action(state, action):
         return capture(s, int(action["at"]))
     raise ValueError("نوع حرکت ناشناخته است.")
 
+def _potential_mills(board, player):
+    """Count two-piece mill threats (one empty point completes the line)."""
+    total = 0
+    for line in MILLS:
+        vals = [board[i] for i in line]
+        if vals.count(player) == 2 and vals.count(None) == 1:
+            total += 1
+    return total
+
+def _ai_position_score(board, player):
+    enemy = 1 - player
+    own = count(board, player)
+    theirs = count(board, enemy)
+    own_mills = len(mills_for(board, player))
+    enemy_mills = len(mills_for(board, enemy))
+    own_threats = _potential_mills(board, player)
+    enemy_threats = _potential_mills(board, enemy)
+    mobility = sum(1 for src, dst in _moves_for_board(board, player))
+    enemy_mobility = sum(1 for src, dst in _moves_for_board(board, enemy))
+    # Material, completed mills, threats, and mobility make the bot plan beyond one move.
+    return (own * 115 - theirs * 145 + own_mills * 95 - enemy_mills * 115
+            + own_threats * 38 - enemy_threats * 52 + mobility * 2 - enemy_mobility * 3)
+
+def _moves_for_board(board, player):
+    moves = []
+    for src, value in enumerate(board):
+        if value == player:
+            for dst in ADJ[src]:
+                if board[dst] is None:
+                    moves.append((src, dst))
+    return moves
+
 def choose_ai_action(state):
-    """Simple tactical opponent: finish a mill, otherwise block a human mill, else choose a legal move."""
+    """Tactical Nine Men's Morris bot: build/block mills, preserve formations and improve mobility."""
     import random
     p = state["turn"]
-    enemy = 1-p
+    enemy = 1 - p
     if state["pending_capture"]:
         choices = removable_points(state["board"], enemy)
-        # Prefer removing a piece that is part of a potential two-piece mill.
-        return {"type":"capture","at":random.choice(choices)}
+        if not choices:
+            return None
+        # Break enemy mills first, then remove pieces participating in the most threats.
+        scored = []
+        for point in choices:
+            b = state["board"][:]
+            b[point] = None
+            score = -len(mills_for(b, enemy)) * 120 - _potential_mills(b, enemy) * 30
+            score += random.random() * 2
+            scored.append((score, point))
+        return {"type": "capture", "at": max(scored)[1]}
+
     if state["phase"] == "placing":
         options = legal_moves(state, p)
-        for i in options:
-            b = state["board"][:]; b[i] = p
-            if is_mill(b, i, p):
-                return {"type":"place","to":i}
-        # Block an immediate human mill where possible.
-        for i in options:
-            b = state["board"][:]; b[i] = enemy
-            if is_mill(b, i, enemy):
-                return {"type":"place","to":i}
-        return {"type":"place","to":random.choice(options)}
+        if not options:
+            return None
+        scored = []
+        for point in options:
+            b = state["board"][:]
+            b[point] = p
+            score = _ai_position_score(b, p)
+            if is_mill(b, point, p):
+                score += 180
+            # Occupying a point that blocks an immediate opponent mill is valuable.
+            enemy_board = state["board"][:]
+            enemy_board[point] = enemy
+            if is_mill(enemy_board, point, enemy):
+                score += 135
+            # Prefer intersections that participate in multiple future lines.
+            score += len([m for m in MILLS if point in m]) * 5
+            score += random.random() * 4
+            scored.append((score, point))
+        return {"type": "place", "to": max(scored)[1]}
+
     options = legal_moves(state, p)
     if not options:
         return None
-    for src,dst in options:
-        b = state["board"][:]; b[src]=None; b[dst]=p
-        if is_mill(b,dst,p):
-            return {"type":"move","from":src,"to":dst}
-    # Avoid moving out of an existing mill if another safe move exists.
-    safe = []
-    for src,dst in options:
-        b = state["board"][:]; b[src]=None; b[dst]=p
-        if not is_mill(state["board"], src, p) or is_mill(b,dst,p):
-            safe.append((src,dst))
-    src,dst = random.choice(safe or options)
-    return {"type":"move","from":src,"to":dst}
+    scored = []
+    for src, dst in options:
+        b = state["board"][:]
+        b[src] = None
+        b[dst] = p
+        score = _ai_position_score(b, p)
+        if is_mill(b, dst, p):
+            score += 190
+        # Avoid breaking an existing mill unless the move creates another one.
+        if is_mill(state["board"], src, p) and not is_mill(b, dst, p):
+            score -= 85
+        # Reward creating a double threat and blocking the human's next mill.
+        score += _potential_mills(b, p) * 24
+        before_enemy = _potential_mills(state["board"], enemy)
+        after_enemy = _potential_mills(b, enemy)
+        score += (before_enemy - after_enemy) * 48
+        score += random.random() * 5
+        scored.append((score, src, dst))
+    _, src, dst = max(scored)
+    return {"type": "move", "from": src, "to": dst}
