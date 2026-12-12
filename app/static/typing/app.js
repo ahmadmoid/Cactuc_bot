@@ -34,11 +34,36 @@ function paintStats(s){$("wpm").textContent=fa(s.wpm);$("accuracy").textContent=
 function clockText(sec){return `${fa(String(Math.floor(sec/60)).padStart(2,"0"))}:${fa(String(sec%60).padStart(2,"0"))}`;}
 function countdownThenStart(text,serverStart=null){clearInterval(timerId);clearInterval(countTimer);sentence=text||randomSentence();typed="";paused=false;phase="countdown";$("raceText").textContent=sentence;$("typingInput").value="";$("typingInput").disabled=true;$("readyText").textContent="آماده‌یی؟";$("roundLabel").textContent=`مرحله ${fa(round)} از ۶`;$("timer").textContent="۰۰:۲۰";$("countdown").hidden=false;let n=6;$("countdownNumber").textContent=fa(n);show("game");countTimer=setInterval(()=>{n--;if(n>0){$("countdownNumber").textContent=fa(n);}else{clearInterval(countTimer);$("countdown").hidden=true;phase="playing";startAt=serverStart?serverStart*1000:Date.now();deadline=serverStart?(serverStart*1000+20000):Date.now()+20000;$("typingInput").disabled=false;$("typingInput").focus();$("readyText").textContent="شروع شد";timerId=setInterval(updateClock,100);updateClock();}},1000);}
 function updateClock(){if(phase!=="playing"||paused)return;const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));remaining=left;$("timer").textContent=clockText(left);if(left<=0)finishRound();}
-function displayRoundResult(s,rows){$("finalWpm").textContent=fa(s.wpm||0);$("finalWords").textContent=fa(s.words||0);$("finalChars").textContent=fa(s.chars||0);$("resultHeading").textContent=`نتیجه مرحله ${fa(round)}`;$("resultSubtitle").textContent=`سرعت ${fa(s.wpm||0)} کلمه در دقیقه · ${fa(s.accuracy??100)}٪ دقت`;$("finalResults").innerHTML=rows||"";$("againBtn").hidden=round>=6&&mode==="solo";$("againBtn").textContent=round>=6?"مشاهده نتیجه نهایی":"مرحله بعد · شروع خودکار با شمارش ۳ ثانیه";show("result");}
+function scheduleNextRound(){
+ clearTimeout(advanceTimer);
+ let n=3;
+ const notice=$("nextRoundNotice");
+ if(notice){notice.hidden=false;notice.textContent=`مرحله بعدی ... ${fa(n)}`;}
+ const tick=()=>{
+  n--;
+  if(n>0){if(notice)notice.textContent=`مرحله بعدی ... ${fa(n)}`;advanceTimer=setTimeout(tick,1000);return;}
+  if(notice)notice.hidden=true;
+  if(mode==="solo")nextRound();
+  else if(isHost)startNextServerRound();
+ };
+ advanceTimer=setTimeout(tick,1000);
+}
+function displayRoundResult(s,rows){
+ $("finalWpm").textContent=fa(s.wpm||0);
+ $("finalWords").textContent=fa(s.words||0);
+ $("finalChars").textContent=fa(s.chars||0);
+ $("resultHeading").textContent=`نتیجه مرحله ${fa(round)}`;
+ $("resultSubtitle").textContent=`سرعت ${fa(s.wpm||0)} کلمه در دقیقه · ${fa(s.accuracy??100)}٪ دقت`;
+ $("finalResults").innerHTML=rows||"";
+ if($("againBtn"))$("againBtn").hidden=true;
+ if($("homeBtn"))$("homeBtn").hidden=true;
+ if($("nextRoundNotice"))$("nextRoundNotice").hidden=true;
+ show("result");
+}
 function podiumHTML(players){const medals=["👑","🥈","🥉"];return (players||[]).slice(0,3).map((p,i)=>`<div class="podium-item"><span class="podium-medal">${medals[i]}</span><div><strong>${escapeHtml(p.name||"بازیکن")}</strong><small>${fa(p.total_score??p.score??0)} امتیاز · ${fa(p.total_wpm??p.wpm??0)} کلمه در دقیقه میانگین</small></div></div>`).join("")||"نتیجه‌ای ثبت نشده است.";}
 function showFinal(players){clearTimeout(advanceTimer);$("podium").innerHTML=podiumHTML(players);$("finalLeaderboard").innerHTML=renderPlayers(players,true);show("final");}
 function finishRound(){if(phase!=="playing")return;phase="finished";clearInterval(timerId);$("typingInput").disabled=true;const elapsed=Math.max(1,(Date.now()-startAt)/1000),s=statsFor(typed,elapsed);lastStats=s;soloResults.push(s);
- if(mode==="solo"){displayRoundResult(s,`<div class="player-row"><div class="avatar">🌵</div><div><div class="player-name">${escapeHtml(name())}</div><div class="player-meta">${fa(s.chars)} حرف درست · ${fa(s.words)} کلمه تایپ‌شده</div></div><div class="player-metric">${fa(s.wpm)} WPM</div></div>`);if(round>=6){$("againBtn").hidden=true;advanceTimer=setTimeout(()=>{const total={name:name(),total_score:soloResults.reduce((a,x)=>a+x.score,0),total_wpm:Math.round(soloResults.reduce((a,x)=>a+x.wpm,0)/Math.max(1,soloResults.length)),total_words:soloResults.reduce((a,x)=>a+x.words,0),total_chars:soloResults.reduce((a,x)=>a+x.chars,0)};showFinal([total]);},1800);}else{advanceTimer=setTimeout(()=>nextRound(),5000);}}
+ if(mode==="solo"){displayRoundResult(s,`<div class="player-row"><div class="avatar">🌵</div><div><div class="player-name">${escapeHtml(name())}</div><div class="player-meta">${fa(s.chars)} حرف درست · ${fa(s.words)} کلمه تایپ‌شده</div></div><div class="player-metric">${fa(s.wpm)} WPM</div></div>`);if(round>=6){advanceTimer=setTimeout(()=>{const total={name:name(),total_score:soloResults.reduce((a,x)=>a+x.score,0),total_wpm:Math.round(soloResults.reduce((a,x)=>a+x.wpm,0)/Math.max(1,soloResults.length)),total_words:soloResults.reduce((a,x)=>a+x.words,0),total_chars:soloResults.reduce((a,x)=>a+x.chars,0)};showFinal([total]);},1800);}else{scheduleNextRound();}}
  else{sendProgress(true).then(d=>{if(d?.state){serverState=d.state;updateLeaderboard();if(serverState.phase==="finished")showMultiRoundResult();if(serverState.phase==="tournament_finished")showFinal(serverState.final_results||[]);}}).catch(()=>{});}
 }
 function renderPlayers(players,final=false){const medals=["👑","🥈","🥉"];return (players||[]).map((p,i)=>`<div class="player-row"><div class="avatar">${p.photo_url?`<img src="${escapeHtml(p.photo_url)}" alt="">`:medals[i]||"🌵"}</div><div><div class="player-name">${final?(medals[i]||"🏅")+" ":""}${escapeHtml(p.name||"بازیکن")}${p.is_me?" · شما":""}</div><div class="player-meta">${final?`${fa(p.total_words??0)} کلمه · ${fa(p.total_chars??0)} حرف درست`:`پیشرفت ${fa(p.progress||0)}٪ · دقت ${fa(p.accuracy??100)}٪`}</div></div><div class="player-metric">${fa(p.total_wpm??p.wpm??0)} WPM<br>${final?fa(p.total_score??0)+" امتیاز":""}</div></div>`).join("")||'<div class="player-meta">هنوز بازیکنی وارد نشده است.</div>';}
@@ -47,8 +72,7 @@ function showMultiRoundResult(){
  const mine=(serverState?.players||[]).find(p=>p.is_me)||{};
  const rows=renderPlayers(serverState?.players);
  displayRoundResult({wpm:mine.wpm||lastStats.wpm,words:mine.round_words??lastStats.words,chars:mine.round_chars??lastStats.chars,accuracy:mine.accuracy??lastStats.accuracy},rows);
- $("againBtn").hidden=true;
- if(isHost&&!advanceTimer)advanceTimer=setTimeout(()=>startNextServerRound(),5000);
+ if(isHost)scheduleNextRound();
 }
 $("typingInput").addEventListener("input",()=>{if(phase!=="playing"||paused)return;typed=$("typingInput").value;const elapsed=Math.max(1,(Date.now()-startAt)/1000),s=statsFor(typed,elapsed);lastStats=s;paintStats(s);if(mode==="multi")sendProgress(false).then(d=>{if(d?.state){serverState=d.state;updateLeaderboard();}}).catch(()=>{});});
 function nextRound(){if(mode==="solo"){if(round>=6){showFinal([{name:name(),total_score:soloResults.reduce((a,x)=>a+x.score,0),total_wpm:Math.round(soloResults.reduce((a,x)=>a+x.wpm,0)/Math.max(1,soloResults.length)),total_words:soloResults.reduce((a,x)=>a+x.words,0),total_chars:soloResults.reduce((a,x)=>a+x.chars,0)}]);return;}round++;countdownThenStart(randomSentence());}else startNextServerRound();}
@@ -58,8 +82,8 @@ $("settingsBtn").onclick=()=>{settingsReturn="home";show("settings");};
 $("settingsBack").onclick=()=>show(settingsReturn);
 $("fontSize").onchange=()=>{document.body.classList.remove("font-small","font-large");if($("fontSize").value!=="medium")document.body.classList.add("font-"+$("fontSize").value);};
 $("motionToggle").onchange=()=>document.body.classList.toggle("compact-motion",!$("motionToggle").checked);
-$("againBtn").onclick=()=>{clearTimeout(advanceTimer);nextRound();};
-$("homeBtn").onclick=$("finalHome").onclick=()=>{cleanup();show("home");};
+if($("againBtn"))$("againBtn").hidden=true;
+$("finalHome").onclick=()=>{cleanup();show("home");};if($("homeBtn"))$("homeBtn").hidden=true;
 $("pauseBtn").onclick=()=>{if(phase!=="playing"||paused)return;paused=true;clearInterval(timerId);$("typingInput").disabled=true;$("readyText").textContent="متوقف";};
 $("playBtn").onclick=()=>{if(phase!=="playing"||!paused)return;paused=false;deadline=Date.now()+remaining*1000;$("typingInput").disabled=false;$("typingInput").focus();$("readyText").textContent="ادامه";timerId=setInterval(updateClock,100);};
 $("nextBtn").onclick=()=>{if(phase==="playing")finishRound();else if(phase==="finished")nextRound();};
