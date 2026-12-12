@@ -18,6 +18,14 @@ def miniapp_button(room_code=None):
     url = settings.public_base_url + (f"/?room={room_code}" if room_code else "/")
     return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=("🤝 قبول دعوت و ورود به بازی" if room_code else "🌵 باز کردن مینی‌اپ Cactuc"), web_app=WebAppInfo(url=url))]])
 
+def rps_miniapp_button(room_code):
+    if not settings.public_base_url:
+        return None
+    url = settings.public_base_url + f"/static/rps/index.html?room={room_code}"
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✊ ورود به اتاق سنگ‌کاغذ‌قیچی", web_app=WebAppInfo(url=url))
+    ]])
+
 def build_dispatcher():
     dp = Dispatcher(storage=MemoryStorage())
 
@@ -28,6 +36,11 @@ def build_dispatcher():
         welcome = (f"خوش برگشتی {profile['display_name']} 🌵❤️" if profile else
                    "به خانواده کاکتوس خوش آمدی 🌵❤️\nبرای ساخت پروفایل و ورود به بازی، مینی‌اپ را باز کن.")
         await message.answer(welcome, reply_markup=menu())
+        if args.startswith("rps_"):
+            kb = rps_miniapp_button(args[4:])
+            if kb:
+                await message.answer("دوستت تو را به مسابقه سنگ‌کاغذ‌قیچی دعوت کرده است! ✊", reply_markup=kb)
+            return
         kb = miniapp_button(args[5:] if args.startswith("join_") else None)
         if kb:
             await message.answer("از اینجا وارد بازی شو:", reply_markup=kb)
