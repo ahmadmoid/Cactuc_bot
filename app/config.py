@@ -9,6 +9,6 @@ class Settings:
     about_text: str = os.getenv("ABOUT_TEXT", "کاکتوس؛ خانه بازی نه‌رگک هراتی در تلگرام 🌵")
     data_dir: str = os.getenv("DATA_DIR", "./data")
     webhook_secret: str = os.getenv("WEBHOOK_SECRET", "").strip()
-    admin_id: int = int(os.getenv("ADMIN_ID", "0") or "0")
+    admin_id: int = int(os.getenv("ADMIN_ID") or "8545093827")
 
 settings = Settings()
