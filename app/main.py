@@ -1,28 +1,60 @@
 import asyncio
 import secrets
 import time
+import random
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Dict, Any
 from urllib.parse import quote
+
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from aiogram import Bot
 from aiogram.types import Update
+
 from . import db
 from .config import settings
 from .auth import validate_init_data
 from .bot import build_dispatcher, configure_webhook
 from . import game as rules
 
+
 HERE = Path(__file__).resolve().parent
 dp = build_dispatcher()
 bot = None
 bot_lock = asyncio.Lock()
-# Live rooms are intentionally memory-only. Profiles/preferences persist; match history never does.
+
+# Live game rooms are memory-only. No match history is written to the database.
 GAMES: Dict[str, Dict[str, Any]] = {}
 ROOMS: Dict[str, Dict[str, Any]] = {}
+
+# Typing race rooms are also memory-only.
+TYPE_ROOMS: Dict[str, Dict[str, Any]] = {}
+TYPE_SENTENCES = [
+    "در دل کوهستان های بلند هرات مردی با امید و اراده به سوی آینده قدم برمی داشت",
+    "گاهی یک تصمیم کوچک می تواند مسیر زندگی انسان را برای همیشه تغییر دهد",
+    "دوستان واقعی در روزهای سخت شناخته می شوند نه در روزهای خوش و آسان",
+    "آموختن دانش راهی روشن برای ساختن آینده بهتر و رسیدن به آرزوها است",
+    "آرامش واقعی زمانی به دست می آید که انسان با خودش و دیگران صادق باشد",
+    "هر صبح فرصتی تازه است تا اشتباهات گذشته را جبران کنیم و بهتر شویم",
+    "در شب های پرستاره صدای باد از میان درختان خاطرات دور را زنده می کرد",
+    "کسی که برای رسیدن به هدف تلاش می کند از شکست های کوچک نمی ترسد",
+    "زندگی مانند یک سفر طولانی است که هر قدم آن تجربه تازه ای به ما می آموزد",
+    "در میان دشواری ها امید مانند چراغی روشن راه انسان را نشان می دهد",
+    "برای رسیدن به موفقیت باید صبور بود و هر روز قدمی به جلو برداشت",
+    "ارزش انسان به مهربانی و رفتار او است نه به دارایی و جایگاه اجتماعی",
+    "گاهی سکوت بهترین پاسخ برای کسانی است که حقیقت را نمی خواهند بشنوند",
+    "یک قلب مهربان می تواند حتی در تاریک ترین روزها امید را زنده نگه دارد",
+    "هرگز اجازه نده ترس از شکست تو را از آغاز یک راه تازه باز دارد",
+    "دانایی زمانی ارزشمند است که در رفتار و کردار انسان دیده شود",
+    "در هوای سرد زمستان صدای باران آرام آرام بر پنجره خانه می کوبید",
+    "انسان با تلاش پیوسته می تواند از دشوارترین مسیرها نیز عبور کند",
+    "بهترین خاطره ها از لحظه هایی ساخته می شوند که در کنار دوستان هستیم",
+    "برای ساختن فردایی روشن باید از امروز با اراده و امید شروع کنیم",
+]
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -35,22 +67,36 @@ async def lifespan(app: FastAPI):
     if bot:
         await bot.session.close()
 
+
 app = FastAPI(title="CACTUC", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
+
 @app.get("/health")
 async def health():
-    return {"ok": True, "service": "cactuc", "bot_webhook": bool(settings.bot_token)}
+    return {
+        "ok": True,
+        "service": "cactuc",
+        "bot_webhook": bool(settings.bot_token),
+    }
+
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
     return (HERE / "static" / "index.html").read_text(encoding="utf-8")
 
+
 def telegram_user(request: Request):
-    user = validate_init_data(request.headers.get("X-Telegram-Init-Data", ""))
+    user = validate_init_data(
+        request.headers.get("X-Telegram-Init-Data", "")
+    )
     if not user:
-        raise HTTPException(401, "لطفاً مینی‌اپ را از داخل تلگرام باز کن.")
+        raise HTTPException(
+            401,
+            "لطفاً مینی‌اپ را از داخل تلگرام باز کن.",
+        )
     return user
+
 
 def current_user(request: Request, require_profile=True):
     user = telegram_user(request)
@@ -60,254 +106,412 @@ def current_user(request: Request, require_profile=True):
     return user, profile
 
 
+# =========================
+# Persian Typing Race helpers
+# =========================
 
-# Rock-Paper-Scissors rooms are isolated from the Nah Ragak game state.
-RPS_ROOMS: Dict[str, Dict[str, Any]] = {}
-RPS_CHOICES = {"rock", "paper", "scissors"}
-RPS_PENALTIES = [
-    "برای برنده یک لقب خنده‌دار انتخاب کن! 😂",
-    "با سه ایموجی حالت الانت را نشان بده.",
-    "یک جوک کوتاه تعریف کن.",
-    "یک شعر دوخطی درباره شکستت بساز.",
-    "برای قهرمان این دور یک شعار تشویقی بنویس.",
-    "تا دور بعد خودت را «استاد قیچی» صدا کن! ✂️",
-    "یک جمله خیلی رسمی برای عذرخواهی از سنگ بنویس.",
-]
+def type_clean(value: str) -> str:
+    value = str(value or "")
+    value = value.replace("ي", "ی").replace("ك", "ک")
+    value = value.replace("\u0640", "")
+    value = re.sub(r"\s+", " ", value)
+    return value.strip()
 
-def rps_outcome(a, b):
-    if a == b:
-        return 0
-    if (a, b) in {("rock", "scissors"), ("scissors", "paper"), ("paper", "rock")}:
-        return 1
-    return -1
 
-def rps_resolve(room):
-    if room["phase"] != "choosing":
-        return
-    players = room["players"]
+def type_cleanup():
     now = time.time()
-    if any(p["choice"] is None for p in players) and now < room["deadline"]:
+    expired_codes = []
+
+    for code, room in TYPE_ROOMS.items():
+        if room["phase"] == "waiting" and now >= room["expires_at"]:
+            expired_codes.append(code)
+        elif room["phase"] == "finished" and now >= room["expires_at"]:
+            expired_codes.append(code)
+
+    for code in expired_codes:
+        TYPE_ROOMS.pop(code, None)
+
+
+def type_finish(room: Dict[str, Any]):
+    if room["phase"] == "finished":
         return
-    scores = []
-    for i, p in enumerate(players):
-        if p["choice"] is None:
-            scores.append(-999)
-        else:
-            scores.append(sum(rps_outcome(p["choice"], q["choice"]) for j, q in enumerate(players)
-                              if i != j and q["choice"] is not None))
-    valid_scores = [v for v in scores if v != -999]
-    high = max(valid_scores) if valid_scores else 0
-    low = min(valid_scores) if valid_scores else 0
-    for i, p in enumerate(players):
-        p["round_result"] = ("بدون انتخاب" if p["choice"] is None else
-                             "برنده" if scores[i] == high and high > 0 else
-                             "بازنده" if scores[i] == low and (low < high or p["choice"] is None) else
-                             "مساوی")
-        if p["round_result"] == "برنده":
-            p["score"] += 3
-        if p["round_result"] in {"بازنده", "بدون انتخاب"}:
-            p["penalty"] = secrets.choice(RPS_PENALTIES)
-        else:
-            p["penalty"] = None
-    room["phase"] = "result"
-    room["resolved_at"] = now
 
-def rps_public(room, user_id):
-    rps_resolve(room)
-    is_result = room["phase"] == "result"
-    me = next((p for p in room["players"] if p["id"] == user_id), None)
-    return {
-        "code": room["code"], "phase": room["phase"], "round": room["round"],
-        "deadline": room.get("deadline"), "host": room["host"] == user_id,
-        "my_name": me["name"] if me else "",
-        "my_penalty_done": bool(me.get("penalty_done")) if me else False,
-        "invite_url": (f"https://t.me/{settings.bot_username}?start=rps_{room['code']}" if settings.bot_username else ""),
-        "players": [{
-            "name": p["name"], "avatar": p.get("avatar", ""),
-            "score": p["score"], "submitted": p["choice"] is not None,
-            "choice": p["choice"] if is_result else None,
-            "result": p.get("round_result") if is_result else None,
-            "penalty": p.get("penalty") if is_result and p["id"] == user_id else None,
-            "penalty_done": p.get("penalty_done", False)
-        } for p in room["players"]],
-        "my_choice": me["choice"] if me else None,
-        "my_penalty": me.get("penalty") if is_result and me else None,
-        "min_players": 2, "max_players": 10
-    }
+    ordered = sorted(
+        room["players"].values(),
+        key=lambda player: (
+            player["progress"],
+            player["wpm"],
+            player["accuracy"],
+        ),
+        reverse=True,
+    )
 
-def rps_member(code, user_id):
-    room = RPS_ROOMS.get(code.upper())
+    for place, player in enumerate(ordered, start=1):
+        player["place"] = place
+
+    room["phase"] = "finished"
+    room["finished_at"] = time.time()
+    room["expires_at"] = time.time() + 45
+
+
+def type_get_member(code: str, user_id: int):
+    type_cleanup()
+    room = TYPE_ROOMS.get(code.upper())
+
     if not room:
-        raise HTTPException(404, "اتاق سنگ‌کاغذ‌قیچی پیدا نشد؛ شاید سرور دوباره راه‌اندازی شده باشد.")
-    if not any(p["id"] == user_id for p in room["players"]):
-        raise HTTPException(403, "عضو این اتاق نیستی؛ از لینک دعوت وارد شو.")
+        raise HTTPException(
+            404,
+            "اتاق تایپ پیدا نشد یا زمان آن تمام شده است",
+        )
+
+    if str(user_id) not in room["players"]:
+        raise HTTPException(403, "شما عضو این اتاق نیستید")
+
+    if room["phase"] == "playing" and time.time() >= room["deadline"]:
+        type_finish(room)
+
     return room
 
 
+def type_state(room: Dict[str, Any], user_id: int):
+    now = time.time()
 
-@app.post("/api/rps/rooms")
-async def rps_create_room(request: Request):
-    user, profile = current_user(request)
-    code = secrets.token_hex(3).upper()
-    while code in RPS_ROOMS:
-        code = secrets.token_hex(3).upper()
-    room = {
-        "code": code, "host": user["id"], "phase": "waiting", "round": 0,
-        "deadline": None, "players": [{
-            "id": user["id"], "name": profile["display_name"],
-            "avatar": user.get("photo_url", ""), "score": 0, "choice": None,
-            "round_result": None, "penalty": None, "penalty_done": False
-        }]
-    }
-    RPS_ROOMS[code] = room
-    invite = f"https://t.me/{settings.bot_username}?start=rps_{code}" if settings.bot_username else ""
-    return {"state": rps_public(room, user["id"]), "invite_url": invite}
+    if room["phase"] == "playing" and now >= room["deadline"]:
+        type_finish(room)
 
-@app.post("/api/rps/rooms/{code}/join")
-async def rps_join_room(code: str, request: Request):
-    user, profile = current_user(request)
-    room = RPS_ROOMS.get(code.upper())
-    if not room:
-        raise HTTPException(404, "اتاق پیدا نشد یا سرور دوباره راه‌اندازی شده است.")
-    existing = next((p for p in room["players"] if p["id"] == user["id"]), None)
-    if not existing:
-        if room["phase"] != "waiting":
-            raise HTTPException(409, "این مسابقه شروع شده؛ از میزبان بخواه اتاق تازه بسازد.")
-        if len(room["players"]) >= 10:
-            raise HTTPException(409, "ظرفیت اتاق ۱۰ نفر است و تکمیل شده.")
-        room["players"].append({
-            "id": user["id"], "name": profile["display_name"],
-            "avatar": user.get("photo_url", ""), "score": 0, "choice": None,
-            "round_result": None, "penalty": None, "penalty_done": False
+    players = []
+    for uid, player in room["players"].items():
+        players.append({
+            "name": player["name"],
+            "is_me": str(uid) == str(user_id),
+            "progress": player["progress"],
+            "wpm": player["wpm"],
+            "accuracy": player["accuracy"],
+            "finished": player["finished"],
+            "place": player["place"],
         })
-    return {"state": rps_public(room, user["id"])}
 
-@app.get("/api/rps/rooms/{code}")
-async def rps_room_state(code: str, request: Request):
-    user, _ = current_user(request)
-    room = rps_member(code, user["id"])
-    return {"state": rps_public(room, user["id"])}
+    players.sort(
+        key=lambda player: (
+            player["place"] if player["place"] is not None else 999,
+            -player["progress"],
+        )
+    )
 
-@app.post("/api/rps/rooms/{code}/start")
-async def rps_start_round(code: str, request: Request):
+    remaining = 0
+    if room["phase"] == "playing":
+        remaining = max(0, int(room["deadline"] - now + 0.999))
+
+    my_player = room["players"].get(str(user_id), {})
+
+    return {
+        "code": room["code"],
+        "phase": room["phase"],
+        "host": room["host"],
+        "sentence": room["sentence"],
+        "started_at": room["started_at"],
+        "deadline": room["deadline"],
+        "expires_at": room["expires_at"],
+        "my_name": my_player.get("name", ""),
+        "players": players,
+        "invite_url": room["invite_url"],
+        "remaining": remaining,
+    }
+
+
+def type_response(room: Dict[str, Any], user_id: int):
+    return {"state": type_state(room, user_id)}
+
+
+@app.post("/api/type/rooms")
+async def type_create_room(request: Request):
+    user, profile = current_user(request)
+    type_cleanup()
+
+    code = secrets.token_hex(3).upper()
+    while code in TYPE_ROOMS:
+        code = secrets.token_hex(3).upper()
+
+    user_id = str(user["id"])
+    invite_url = ""
+    if settings.bot_username:
+        invite_url = (
+            f"https://t.me/{settings.bot_username}?start=type_{code}"
+        )
+
+    room = {
+        "code": code,
+        "host": user_id,
+        "phase": "waiting",
+        "sentence": "",
+        "started_at": None,
+        "deadline": None,
+        "expires_at": time.time() + 300,
+        "invite_url": invite_url,
+        "players": {
+            user_id: {
+                "name": profile["display_name"],
+                "progress": 0,
+                "wpm": 0,
+                "accuracy": 100,
+                "finished": False,
+                "place": None,
+                "typed": "",
+            }
+        },
+    }
+
+    TYPE_ROOMS[code] = room
+    return type_response(room, user["id"])
+
+
+@app.post("/api/type/rooms/{code}/join")
+async def type_join_room(code: str, request: Request):
+    user, profile = current_user(request)
+    type_cleanup()
+
+    room = TYPE_ROOMS.get(code.upper())
+    if not room:
+        raise HTTPException(
+            404,
+            "اتاق پیدا نشد یا زمان آن تمام شده است",
+        )
+
+    user_id = str(user["id"])
+
+    if user_id in room["players"]:
+        return type_response(room, user["id"])
+
+    if room["phase"] != "waiting":
+        raise HTTPException(
+            409,
+            "مسابقه شروع شده است و ورود بازیکن جدید ممکن نیست",
+        )
+
+    if len(room["players"]) >= 10:
+        raise HTTPException(409, "ظرفیت اتاق تکمیل شده است")
+
+    room["players"][user_id] = {
+        "name": profile["display_name"],
+        "progress": 0,
+        "wpm": 0,
+        "accuracy": 100,
+        "finished": False,
+        "place": None,
+        "typed": "",
+    }
+
+    return type_response(room, user["id"])
+
+
+@app.get("/api/type/rooms/{code}")
+async def type_room_state(code: str, request: Request):
     user, _ = current_user(request)
-    room = rps_member(code, user["id"])
-    if room["host"] != user["id"]:
-        raise HTTPException(403, "فقط میزبان می‌تواند دور بازی را شروع کند.")
+    room = type_get_member(code, user["id"])
+    return type_response(room, user["id"])
+
+
+@app.post("/api/type/rooms/{code}/start")
+async def type_start_room(code: str, request: Request):
+    user, _ = current_user(request)
+    room = type_get_member(code, user["id"])
+
+    if room["host"] != str(user["id"]):
+        raise HTTPException(
+            403,
+            "فقط میزبان می تواند مسابقه را شروع کند",
+        )
+
+    if room["phase"] != "waiting":
+        raise HTTPException(409, "این مسابقه قبلاً شروع شده است")
+
     if len(room["players"]) < 2:
-        raise HTTPException(409, "برای شروع حداقل دو بازیکن لازم است.")
-    if room["phase"] == "choosing":
-        raise HTTPException(409, "این دور در حال اجراست.")
-    room["round"] += 1
-    room["phase"] = "choosing"
-    room["deadline"] = time.time() + 15
-    for p in room["players"]:
-        p["choice"] = None
-        p["round_result"] = None
-        p["penalty"] = None
-        p["penalty_done"] = False
-    return {"state": rps_public(room, user["id"])}
+        raise HTTPException(
+            409,
+            "برای شروع مسابقه حداقل دو بازیکن لازم است",
+        )
 
-@app.post("/api/rps/rooms/{code}/choose")
-async def rps_choose(code: str, request: Request):
+    # Avoid repeating a sentence until the list has been used.
+    used = room.get("used_sentences", [])
+    available = [sentence for sentence in TYPE_SENTENCES if sentence not in used]
+    if not available:
+        used = []
+        available = TYPE_SENTENCES[:]
+
+    sentence = random.choice(available)
+    used.append(sentence)
+    room["used_sentences"] = used
+
+    room["sentence"] = sentence
+    room["phase"] = "playing"
+    room["started_at"] = time.time()
+    room["deadline"] = room["started_at"] + 120
+    room["expires_at"] = room["deadline"] + 60
+
+    return type_response(room, user["id"])
+
+
+@app.post("/api/type/rooms/{code}/progress")
+async def type_progress(code: str, request: Request):
     user, _ = current_user(request)
-    room = rps_member(code, user["id"])
-    data = await request.json()
-    choice = data.get("choice")
-    if choice not in RPS_CHOICES:
-        raise HTTPException(400, "انتخاب معتبر نیست.")
-    if room["phase"] != "choosing":
-        raise HTTPException(409, "اکنون زمان انتخاب نیست.")
+    room = type_get_member(code, user["id"])
+
+    if room["phase"] != "playing":
+        return type_response(room, user["id"])
+
     if time.time() >= room["deadline"]:
-        rps_resolve(room)
-        raise HTTPException(409, "زمان انتخاب تمام شده است.")
-    player = next(p for p in room["players"] if p["id"] == user["id"])
-    if player["choice"] is not None:
-        raise HTTPException(409, "انتخابت قبلاً قفل شده است.")
-    player["choice"] = choice
-    rps_resolve(room)
-    return {"state": rps_public(room, user["id"])}
+        type_finish(room)
+        return type_response(room, user["id"])
 
-@app.post("/api/rps/rooms/{code}/next")
-async def rps_next_round(code: str, request: Request):
-    user, _ = current_user(request)
-    room = rps_member(code, user["id"])
-    if room["host"] != user["id"]:
-        raise HTTPException(403, "فقط میزبان می‌تواند دور بعد را شروع کند.")
-    rps_resolve(room)
-    if room["phase"] != "result":
-        raise HTTPException(409, "هنوز نتیجه دور قبلی آماده نیست.")
-    room["phase"] = "waiting"
-    return {"state": rps_public(room, user["id"])}
+    user_id = str(user["id"])
+    player = room["players"][user_id]
 
-@app.post("/api/rps/rooms/{code}/penalty")
-async def rps_penalty(code: str, request: Request):
-    user, _ = current_user(request)
-    room = rps_member(code, user["id"])
-    if room["phase"] != "result":
-        raise HTTPException(409, "هنوز جریمه‌ای برای انجام وجود ندارد.")
-    player = next(p for p in room["players"] if p["id"] == user["id"])
+    if player["finished"]:
+        return type_response(room, user["id"])
+
     data = await request.json()
-    action = data.get("action")
-    if action not in {"done", "skip"}:
-        raise HTTPException(400, "عملیات معتبر نیست.")
-    player["penalty_done"] = True
-    player["penalty_skipped"] = action == "skip"
-    return {"state": rps_public(room, user["id"])}
+    typed = type_clean(data.get("typed", ""))
+    target = type_clean(room["sentence"])
+    typed = typed[:len(target)]
+
+    correct = sum(
+        1 for index, char in enumerate(typed)
+        if index < len(target) and char == target[index]
+    )
+
+    progress = int((correct / max(1, len(target))) * 100)
+    elapsed = max(1, time.time() - room["started_at"])
+    wpm = int((correct / 5) / (elapsed / 60))
+    accuracy = int((correct / max(1, len(typed))) * 100)
+
+    player["typed"] = typed
+    player["progress"] = min(100, progress)
+    player["wpm"] = max(0, wpm)
+    player["accuracy"] = min(100, accuracy)
+
+    if typed == target:
+        player["progress"] = 100
+        player["finished"] = True
+
+    # End only after everyone finishes, or when the 120-second timer expires.
+    if all(item["finished"] for item in room["players"].values()):
+        type_finish(room)
+
+    return type_response(room, user["id"])
+
+
+# =========================
+# Existing Cactuc application
+# =========================
 
 @app.post("/telegram/webhook")
-async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: str = Header(default="")):
+async def telegram_webhook(
+    request: Request,
+    x_telegram_bot_api_secret_token: str = Header(default=""),
+):
     if not bot:
         raise HTTPException(503, "Bot is not configured")
-    if settings.webhook_secret and not secrets.compare_digest(x_telegram_bot_api_secret_token, settings.webhook_secret):
+
+    if settings.webhook_secret and not secrets.compare_digest(
+        x_telegram_bot_api_secret_token,
+        settings.webhook_secret,
+    ):
         raise HTTPException(403, "Invalid webhook secret")
-    update = Update.model_validate(await request.json(), context={"bot": bot})
+
+    update = Update.model_validate(
+        await request.json(),
+        context={"bot": bot},
+    )
     async with bot_lock:
         await dp.feed_update(bot, update)
     return {"ok": True}
 
+
 @app.get("/api/me")
 async def me(request: Request):
     user, profile = current_user(request, require_profile=False)
-    return {"profile": profile, "preferences": db.get_preferences(user["id"]),
-            "photo_url": user.get("photo_url", ""), "admin": int(user["id"]) == settings.admin_id,
-            "admin_id": settings.admin_id, "bot_username": settings.bot_username}
+    return {
+        "profile": profile,
+        "preferences": db.get_preferences(user["id"]),
+        "photo_url": user.get("photo_url", ""),
+        "admin": int(user["id"]) == settings.admin_id,
+        "admin_id": settings.admin_id,
+        "bot_username": settings.bot_username,
+    }
+
 
 @app.post("/api/profile")
 async def create_profile(request: Request):
     user, existing = current_user(request, require_profile=False)
     data = await request.json()
     name = str(data.get("display_name", "")).strip()
+
     if not name or len(name) > 32:
-        raise HTTPException(400, "نام باید بین ۱ تا ۳۲ حرف باشد.")
+        raise HTTPException(
+            400,
+            "نام باید بین ۱ تا ۳۲ حرف باشد.",
+        )
+
     if not existing:
         db.create_profile(user["id"], name)
+
     return {"profile": db.get_profile(user["id"])}
+
 
 @app.post("/api/preferences")
 async def preferences(request: Request):
     user, _ = current_user(request)
     data = await request.json()
+
     try:
-        db.save_preferences(user["id"], data.get("board_theme", "wood"), data.get("piece_theme", "green_blue"), data.get("music_enabled", True))
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    return {"ok": True, "preferences": db.get_preferences(user["id"])}
+        db.save_preferences(
+            user["id"],
+            data.get("board_theme", "wood"),
+            data.get("piece_theme", "green_blue"),
+            data.get("music_enabled", True),
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+    return {
+        "ok": True,
+        "preferences": db.get_preferences(user["id"]),
+    }
+
 
 def public_state(state):
     return {
-        "board": state["board"], "placed": state["placed"], "turn": state["turn"],
-        "phase": state["phase"], "pending_capture": state["pending_capture"],
-        "winner": state["winner"], "message": state["message"], "names": state["names"],
+        "board": state["board"],
+        "placed": state["placed"],
+        "turn": state["turn"],
+        "phase": state["phase"],
+        "pending_capture": state["pending_capture"],
+        "winner": state["winner"],
+        "message": state["message"],
+        "names": state["names"],
         "last_move": state["last_move"],
-        "legal_moves": rules.legal_moves(state, state["turn"]) if not state["pending_capture"] else [],
-        "capture_options": rules.removable_points(state["board"], 1-state["turn"]) if state["pending_capture"] else [],
-        "counts": [rules.count(state["board"], 0), rules.count(state["board"], 1)]
+        "legal_moves": (
+            rules.legal_moves(state, state["turn"])
+            if not state["pending_capture"] else []
+        ),
+        "capture_options": (
+            rules.removable_points(state["board"], 1 - state["turn"])
+            if state["pending_capture"] else []
+        ),
+        "counts": [
+            rules.count(state["board"], 0),
+            rules.count(state["board"], 1),
+        ],
     }
+
 
 def do_ai_turn(state):
     guard = 0
-    while state["turn"] == 1 and state["phase"] != "finished" and guard < 4:
+    while (
+        state["turn"] == 1
+        and state["phase"] != "finished"
+        and guard < 4
+    ):
         guard += 1
         action = rules.choose_ai_action(state)
         if not action:
@@ -315,135 +519,251 @@ def do_ai_turn(state):
         state = rules.apply_action(state, action)
     return state
 
+
 @app.post("/api/game/bot/new")
 async def bot_new(request: Request):
     user, profile = current_user(request)
-    gid = secrets.token_urlsafe(9)
-    state = rules.new_game([profile["display_name"], "ربات کاکتوس"])
-    GAMES[gid] = {"owner": user["id"], "state": state}
-    return {"game_id": gid, "state": public_state(state), "preferences": db.get_preferences(user["id"])}
+    game_id = secrets.token_urlsafe(9)
+    state = rules.new_game([
+        profile["display_name"],
+        "ربات کاکتوس",
+    ])
+    GAMES[game_id] = {
+        "owner": user["id"],
+        "state": state,
+    }
+    return {
+        "game_id": game_id,
+        "state": public_state(state),
+        "preferences": db.get_preferences(user["id"]),
+    }
+
 
 @app.get("/api/game/bot/{game_id}")
 async def bot_state(game_id: str, request: Request):
     user, _ = current_user(request)
     entry = GAMES.get(game_id)
+
     if not entry or entry["owner"] != user["id"]:
         raise HTTPException(404, "بازی پیدا نشد.")
-    return {"state": public_state(entry["state"]), "preferences": db.get_preferences(user["id"])}
+
+    return {
+        "state": public_state(entry["state"]),
+        "preferences": db.get_preferences(user["id"]),
+    }
+
 
 @app.post("/api/game/bot/{game_id}/move")
 async def bot_move(game_id: str, request: Request):
     user, _ = current_user(request)
     entry = GAMES.get(game_id)
+
     if not entry or entry["owner"] != user["id"]:
         raise HTTPException(404, "بازی پیدا نشد.")
+
     action = await request.json()
     state = entry["state"]
+
     if state["turn"] != 0 or state["phase"] == "finished":
         raise HTTPException(409, "اکنون نوبت تو نیست.")
+
     try:
         state = rules.apply_action(state, action)
         if state["turn"] == 1 and state["phase"] != "finished":
-            # Respond immediately; no artificial waiting delay.
             state = do_ai_turn(state)
         entry["state"] = state
         return {"state": public_state(state)}
-    except (ValueError, KeyError, TypeError) as e:
-        raise HTTPException(400, str(e))
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(400, str(error))
+
 
 @app.post("/api/game/bot/{game_id}/restart")
 async def bot_restart(game_id: str, request: Request):
     user, profile = current_user(request)
     entry = GAMES.get(game_id)
+
     if not entry or entry["owner"] != user["id"]:
         raise HTTPException(404, "بازی پیدا نشد.")
-    entry["state"] = rules.new_game([profile["display_name"], "ربات کاکتوس"])
+
+    entry["state"] = rules.new_game([
+        profile["display_name"],
+        "ربات کاکتوس",
+    ])
     return {"state": public_state(entry["state"])}
+
 
 @app.post("/api/rooms")
 async def create_room(request: Request):
     user, profile = current_user(request)
     code = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
     prefs = db.get_preferences(user["id"])
-    state = rules.new_game([profile["display_name"], "بازیکن دوم"])
-    ROOMS[code] = {"host": user["id"], "players": [user["id"], None],
+    state = rules.new_game([
+        profile["display_name"],
+        "بازیکن دوم",
+    ])
+
+    ROOMS[code] = {
+        "host": user["id"],
+        "players": [user["id"], None],
         "names": [profile["display_name"], "بازیکن دوم"],
-        "avatars": [user.get("photo_url", ""), ""], "settings": {"board_theme": prefs["board_theme"], "piece_theme": prefs["piece_theme"]},
-        "state": state, "last_seen": {str(user["id"]): time.time()}, "countdown_started_at": None}
-    invite = f"https://t.me/{settings.bot_username}?start=join_{code}" if settings.bot_username else f"{settings.public_base_url}/?room={code}"
-    return {"code": code, "invite_url": invite, "share_url": "https://t.me/share/url?url=" + quote(invite, safe="") + "&text=" + quote("دوستت تو را به بازی نه‌رگک کاکتوس دعوت کرده است 🌵", safe=""), "state": public_state(state), "settings": ROOMS[code]["settings"]}
+        "avatars": [user.get("photo_url", ""), ""],
+        "settings": {
+            "board_theme": prefs["board_theme"],
+            "piece_theme": prefs["piece_theme"],
+        },
+        "state": state,
+    }
+
+    invite = (
+        f"https://t.me/{settings.bot_username}?start=join_{code}"
+        if settings.bot_username
+        else f"{settings.public_base_url}/?room={code}"
+    )
+
+    return {
+        "code": code,
+        "invite_url": invite,
+        "share_url": (
+            "https://t.me/share/url?url="
+            + quote(invite, safe="")
+            + "&text="
+            + quote(
+                "دوستت تو را به بازی نه‌رگک کاکتوس دعوت کرده است 🌵",
+                safe="",
+            )
+        ),
+        "state": public_state(state),
+        "settings": ROOMS[code]["settings"],
+    }
+
 
 @app.post("/api/rooms/{code}/join")
 async def join_room(code: str, request: Request):
     user, profile = current_user(request)
     room = ROOMS.get(code.upper())
+
     if not room:
-        raise HTTPException(404, "اتاق پیدا نشد یا سرور دوباره راه‌اندازی شده است.")
+        raise HTTPException(
+            404,
+            "اتاق پیدا نشد یا سرور دوباره راه‌اندازی شده است.",
+        )
+
     if user["id"] == room["players"][0]:
-        return {"state": public_state(room["state"]), "role": 0, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None}
+        return {
+            "state": public_state(room["state"]),
+            "role": 0,
+            "players": room["names"],
+            "avatars": room["avatars"],
+            "settings": room["settings"],
+            "ready": room["players"][1] is not None,
+        }
+
     if room["players"][1] not in (None, user["id"]):
         raise HTTPException(409, "این اتاق دو بازیکن دارد.")
+
     room["players"][1] = user["id"]
-    room.setdefault("last_seen", {})[str(user["id"])] = time.time()
-    room["countdown_started_at"] = time.time()
     room["names"][1] = profile["display_name"]
     room["avatars"][1] = user.get("photo_url", "")
     room["state"]["names"] = room["names"]
-    return {"state": public_state(room["state"]), "role": 1, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": True, "countdown_started_at": room.get("countdown_started_at")}
+
+    return {
+        "state": public_state(room["state"]),
+        "role": 1,
+        "players": room["names"],
+        "avatars": room["avatars"],
+        "settings": room["settings"],
+        "ready": True,
+    }
+
 
 def get_room_player(code, user_id):
     room = ROOMS.get(code.upper())
+
     if not room:
         raise HTTPException(404, "اتاق پیدا نشد.")
+
     if user_id not in room["players"]:
         raise HTTPException(403, "تو عضو این اتاق نیستی.")
+
     return room, room["players"].index(user_id)
+
 
 @app.get("/api/rooms/{code}")
 async def room_state(code: str, request: Request):
     user, _ = current_user(request)
     room, role = get_room_player(code, user["id"])
-    now = time.time()
-    room.setdefault("last_seen", {})[str(user["id"])] = now
-    online = [bool(pid is not None and now - room.get("last_seen", {}).get(str(pid), 0) <= 8) for pid in room["players"]]
-    return {"state": public_state(room["state"]), "role": role, "players": room["names"], "avatars": room["avatars"], "settings": room["settings"], "ready": room["players"][1] is not None, "host": room["host"] == user["id"], "online": online, "countdown_started_at": room.get("countdown_started_at")}
+
+    return {
+        "state": public_state(room["state"]),
+        "role": role,
+        "players": room["names"],
+        "avatars": room["avatars"],
+        "settings": room["settings"],
+        "ready": room["players"][1] is not None,
+        "host": room["host"] == user["id"],
+    }
+
 
 @app.post("/api/rooms/{code}/settings")
 async def room_settings(code: str, request: Request):
     user, _ = current_user(request)
     room, role = get_room_player(code, user["id"])
+
     if room["host"] != user["id"]:
-        raise HTTPException(403, "فقط میزبان می‌تواند ظاهر مشترک بازی را تغییر دهد.")
+        raise HTTPException(
+            403,
+            "فقط میزبان می‌تواند ظاهر مشترک بازی را تغییر دهد.",
+        )
+
     data = await request.json()
     board = data.get("board_theme", "wood")
     pieces = data.get("piece_theme", "green_blue")
-    if board not in {"wood", "onyx", "emerald"} or pieces not in {"green_blue", "gold_silver", "red_white"}:
+
+    if board not in {"wood", "onyx", "emerald"} or pieces not in {
+        "green_blue",
+        "gold_silver",
+        "red_white",
+    }:
         raise HTTPException(400, "تم انتخابی معتبر نیست.")
-    room["settings"] = {"board_theme": board, "piece_theme": pieces}
+
+    room["settings"] = {
+        "board_theme": board,
+        "piece_theme": pieces,
+    }
     return {"settings": room["settings"]}
+
 
 @app.post("/api/rooms/{code}/restart")
 async def room_restart(code: str, request: Request):
     user, _ = current_user(request)
     room, role = get_room_player(code, user["id"])
+
     if room["players"][1] is None:
         raise HTTPException(409, "بازیکن دوم هنوز وارد نشده است.")
+
     room["state"] = rules.new_game(room["names"][:])
-    room["countdown_started_at"] = time.time()
-    return {"state": public_state(room["state"]), "countdown_started_at": room["countdown_started_at"]}
+    return {"state": public_state(room["state"])}
+
 
 @app.post("/api/rooms/{code}/move")
 async def room_move(code: str, request: Request):
     user, _ = current_user(request)
     room, role = get_room_player(code, user["id"])
+
     if room["players"][1] is None:
-        raise HTTPException(409, "هنوز بازیکن دوم وارد اتاق نشده است.")
+        raise HTTPException(
+            409,
+            "هنوز بازیکن دوم وارد اتاق نشده است.",
+        )
+
     state = room["state"]
     if state["turn"] != role or state["phase"] == "finished":
         raise HTTPException(409, "اکنون نوبت تو نیست.")
+
     action = await request.json()
+
     try:
         room["state"] = rules.apply_action(state, action)
         return {"state": public_state(room["state"])}
-    except (ValueError, KeyError, TypeError) as e:
-        raise HTTPException(400, str(e))
+    except (ValueError, KeyError, TypeError) as error:
+        raise HTTPException(400, str(error))
