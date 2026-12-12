@@ -1,1 +1,148 @@
 
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080817">
+  <title>CACTUC | تایپ سریع</title>
+  <link rel="stylesheet" href="/static/typing/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="nebula nebula-one"></div>
+  <div class="nebula nebula-two"></div>
+
+  <main class="app">
+
+    <header class="topbar">
+      <a href="/" class="back-home">← بازگشت</a>
+      <div class="brand">CACTUC<span>✦</span></div>
+      <div class="online"><i></i> آنلاین</div>
+    </header>
+
+    <section id="home" class="screen">
+      <div class="hero">
+        <div class="orbit">
+          <div class="orbit-core">⌨</div>
+        </div>
+        <div class="eyebrow">COSMIC TYPING ARENA</div>
+        <h1>تایپ <span>سریع</span></h1>
+        <p>سرعتت را ثابت کن؛ دقتت را به رخ بکش!</p>
+      </div>
+
+      <div class="feature-grid">
+        <div class="feature"><b>۲–۱۰</b><small>بازیکن</small></div>
+        <div class="feature"><b>۱۲۰</b><small>ثانیه مسابقه</small></div>
+        <div class="feature"><b>∞</b><small>رقابت هیجان‌انگیز</small></div>
+      </div>
+
+      <div class="glass-card">
+        <label for="playerName">نام بازیکن</label>
+        <input id="playerName" type="text" maxlength="32"
+          placeholder="نام پروفایل تلگرام شما"
+          autocomplete="off">
+
+        <button id="createRoom" class="primary-btn">
+          <span>🚀</span> ساخت اتاق مسابقه
+        </button>
+
+        <div class="separator"><span>یا ورود به مسابقه</span></div>
+
+        <div class="join-row">
+          <input id="roomCode" type="text" maxlength="6"
+            placeholder="کد ۶ رقمی اتاق"
+            autocomplete="off" dir="ltr">
+          <button id="joinRoom" class="secondary-btn">ورود</button>
+        </div>
+        <p id="message" class="message"></p>
+      </div>
+
+      <div class="bottom-note">POWERED BY CACTUC · SPACE EDITION</div>
+    </section>
+
+    <section id="lobby" class="screen" hidden>
+      <div class="section-title">
+        <span class="eyebrow">PRIVATE ARENA</span>
+        <h2>اتاق مسابقه</h2>
+        <p>دوستانت را دعوت کن و آماده رقابت شو.</p>
+      </div>
+
+      <div class="room-code-card">
+        <small>کد اختصاصی اتاق</small>
+        <strong id="roomCodeDisplay" dir="ltr">------</strong>
+        <button id="inviteBtn" class="share-btn">↗ دعوت از دوستان</button>
+      </div>
+
+      <div class="glass-card">
+        <div class="list-heading">
+          <span>بازیکنان حاضر</span>
+          <span>حداکثر ۱۰ نفر</span>
+        </div>
+        <div id="players" class="players-list"></div>
+      </div>
+
+      <button id="startBtn" class="primary-btn" hidden>
+        🚀 شروع مسابقه
+      </button>
+      <p id="lobbyHint" class="message"></p>
+    </section>
+
+    <section id="game" class="screen" hidden>
+      <div class="game-heading">
+        <div>
+          <span class="eyebrow">LIVE BATTLE</span>
+          <h2>میدان رقابت</h2>
+        </div>
+        <div class="timer-box">
+          <small>زمان باقی‌مانده</small>
+          <strong id="timer">02:00</strong>
+        </div>
+      </div>
+
+      <div class="glass-card sentence-card">
+        <div class="sentence-label">متن مسابقه</div>
+        <p id="raceText" class="race-text"></p>
+      </div>
+
+      <div class="glass-card typing-card">
+        <label for="typingInput">با کیبورد گوشی تایپ کن</label>
+        <textarea id="typingInput" rows="4"
+          placeholder="تایپ را از اینجا شروع کن..."
+          autocomplete="off" autocorrect="off"
+          spellcheck="false" enterkeyhint="done"></textarea>
+        <div class="typing-hint">⌨ کیبورد فارسی گوشی فعال می‌شود</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat"><strong id="progress">۰٪</strong><small>پیشرفت</small></div>
+        <div class="stat"><strong id="wpm">۰</strong><small>کلمه در دقیقه</small></div>
+        <div class="stat"><strong id="accuracy">۱۰۰٪</strong><small>دقت</small></div>
+      </div>
+
+      <div class="glass-card">
+        <div class="list-heading">
+          <span>جدول زنده رقابت</span>
+          <span>رتبه‌بندی</span>
+        </div>
+        <div id="raceResults" class="players-list"></div>
+      </div>
+    </section>
+
+    <section id="result" class="screen" hidden>
+      <div class="winner-orbit">🏆</div>
+      <div class="eyebrow">BATTLE COMPLETED</div>
+      <h1 class="result-heading">پایان مسابقه!</h1>
+      <p class="result-subtitle">نتیجه رقابت فضایی شما</p>
+
+      <div id="finalResults" class="glass-card final-results"></div>
+
+      <button id="backHome" class="primary-btn">بازگشت به خانه</button>
+    </section>
+
+  </main>
+
+  <script src="/static/typing/app.js"></script>
+</body>
+</html>
