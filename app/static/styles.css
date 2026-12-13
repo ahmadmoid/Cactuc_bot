@@ -104,3 +104,48 @@ h1,h2{color:#ead5ff}
 .result-player{background:linear-gradient(145deg,#1c1632,#10152b)!important;border-color:#8f58c8!important}
 .result-player.winner{border-color:#d7a6ff!important;box-shadow:0 0 22px #a54dff33!important}
 footer{color:#c9a8e8!important}
+
+/* CACTUC focused purple-neon polish: home, Nah Ragak menu and board only. */
+:root{--neon-violet:#b45cff;--neon-blue:#4f8cff;--neon-pink:#e9baff}
+body{background:radial-gradient(ellipse at 12% 8%,rgba(112,24,143,.42),transparent 42%),radial-gradient(ellipse at 92% 18%,rgba(23,77,170,.42),transparent 46%),#070711!important;overflow-x:hidden}
+body:after{content:"🌵";position:fixed;z-index:0;pointer-events:none;right:5%;bottom:10%;font-size:clamp(80px,20vw,170px);opacity:.055;filter:blur(1px);animation:cactusDrift 13s ease-in-out infinite alternate}
+@keyframes cactusDrift{0%{transform:translate3d(0,0,0) rotate(-7deg)}100%{transform:translate3d(-22px,-35px,0) rotate(7deg)}}
+.topbar{position:relative;justify-content:center;min-height:76px;padding:5px 46px 9px;gap:0}
+.topbar .brand-wrap{align-items:center;text-align:center;margin:0 auto}
+.topbar .brand{font-size:clamp(24px,6vw,32px);letter-spacing:5px;color:#f4eaff;text-shadow:0 0 12px #b45cff,0 0 25px #4f8cff}
+.topbar .tagline{font-size:10px;letter-spacing:3px;color:#c9b2ff}
+.topbar .brand-persian{font-size:clamp(16px,4.5vw,20px);font-weight:900;color:#f2dfff;margin-top:3px;text-shadow:0 0 14px #9b4bff88}
+.topbar .logo{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:29px;animation:cactusFloat 4s ease-in-out infinite}
+.panel{background:linear-gradient(145deg,rgba(31,17,49,.83),rgba(8,12,31,.88) 78%)!important;border:1px solid rgba(181,105,255,.62)!important;box-shadow:0 16px 45px #0008,inset 0 1px 0 #ffffff17!important;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}
+#home .home-cosmic h1{color:#f4e5ff;text-shadow:0 0 18px #b65cff55}
+#home .home-cosmic .hero-cactus{border-color:#bd75ff;background:linear-gradient(145deg,#5a267c77,#10152c88);box-shadow:0 0 32px #a34dff55}
+#home .game-launchers .launcher-nah{background:linear-gradient(125deg,rgba(91,22,91,.48),rgba(17,18,48,.76));border-color:#bd69ff;box-shadow:inset 0 1px #ffffff24,0 8px 26px #8c32ff20}
+#home .game-launchers .launcher-typing{background:linear-gradient(125deg,rgba(18,63,100,.68),rgba(31,19,60,.78));border-color:#65caff}
+#nahRagakMenu .nah-section-head{align-items:center;margin-bottom:10px}
+#nahRagakMenu .nah-section-head h2{display:none}
+#nahRagakMenu .nah-section-head .muted{margin:5px 0 0;color:#d9c9ef}
+#nahRagakMenu .nah-section-head .eyebrow{color:#b9dfff;letter-spacing:2.5px}
+#nahRagakMenu .game-submenu{gap:13px;margin-top:16px}
+#nahRagakMenu .game-submenu button{min-height:59px;border-radius:17px;font-size:16px;font-weight:800;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px #ffffff20,0 7px 22px #0004}
+#nahRagakMenu .game-submenu .primary{background:linear-gradient(115deg,#b83dff,#4e6dff)!important}
+#nahRagakMenu .game-submenu .secondary{background:linear-gradient(125deg,rgba(29,48,91,.84),rgba(39,20,64,.82))!important;border-color:#a85de7!important}
+#nahRagakMenu .game-submenu .ghost{background:linear-gradient(125deg,rgba(24,29,55,.72),rgba(24,17,43,.76));border:1px solid #a88a54;color:#ead9ff}
+.plain-nav{appearance:none;border:0!important;background:transparent!important;box-shadow:none!important;color:#e6caff!important;padding:7px 4px!important;min-width:40px;min-height:38px;font-size:22px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.plain-nav span{font-size:12px}
+#gamePanel.panel{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.game-toolbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:88px;margin:0 2px 8px;position:relative}
+.game-toolbar>#exitGame{justify-self:start}
+.game-toolbar>#gameSettings{justify-self:end}
+.game-brand{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.game-brand-cactus{font-size:31px;filter:drop-shadow(0 0 9px #b65cff);animation:cactusFloat 3.6s ease-in-out infinite}
+.game-brand-name{font-size:clamp(23px,6vw,29px);font-weight:950;letter-spacing:5px;color:#f3e8ff;text-shadow:0 0 13px #a84dff,0 0 24px #397dff}
+.game-brand-subtitle{font-size:clamp(17px,4.5vw,21px);font-weight:900;letter-spacing:.2px;color:#e8d2ff;margin-top:7px;text-shadow:0 0 12px #a14cff88}
+#gamePanel .game-head{display:none!important}
+#gamePanel .players-line{margin:7px 2px 9px}
+#gamePanel .game-bottom .notice{font-size:clamp(15px,4vw,19px);font-weight:850;color:#f0dfff;text-align:center}
+#gamePanel .board-wrap{border-radius:22px!important;border-width:5px!important;box-shadow:0 0 24px #8f4be044,inset 0 0 24px #050817!important}
+#gamePanel .board-wrap:after{content:"";pointer-events:none}
+#gamePanel .personal-music button{border-radius:13px}
+footer{color:#c9a8e8!important}
+@media(max-width:390px){.topbar{min-height:69px}.game-toolbar{min-height:76px}.game-brand-cactus{font-size:26px}.game-brand-name{font-size:22px}.game-brand-subtitle{font-size:16px}#gamePanel .players-line{margin-top:4px}}
+@supports selector(body:has(#gamePanel:not(.hidden))){body:has(#gamePanel:not(.hidden)) .topbar{display:none!important}}
