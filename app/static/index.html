@@ -7,7 +7,7 @@
 </head>
 <body>
 <div class="app-shell">
-<header class="topbar"><div class="logo">🌵</div><div class="brand-wrap"><div class="brand">CACTUC</div><div class="tagline">HERATI NAH RAGAK</div></div></header>
+<header class="topbar"><div class="brand-wrap"><div class="brand">CACTUC</div><div class="tagline">HERATI NAH RAGAK</div><div class="brand-persian">نه‌رگک هراتی</div></div><div class="logo">🌵</div></header>
 <section id="home" class="panel hidden">
   <div class="home-cosmic">
     <div class="hero-cactus">🌵</div>
@@ -22,7 +22,7 @@
   <div id="homeMessage" class="notice"></div>
 </section>
 <section id="nahRagakMenu" class="panel hidden">
-  <div class="section-head"><div><div class="eyebrow">CACTUC · HERATI CLASSIC</div><h2>نه‌رگک هراتی 🌵</h2><p class="muted">روش بازی خودت را انتخاب کن.</p></div><button id="nahBack" class="icon-btn" aria-label="بازگشت">←</button></div>
+  <div class="section-head nah-section-head"><div><div class="eyebrow">CACTUC · HERATI CLASSIC</div><p class="muted">روش بازی خودت را انتخاب کن.</p></div><button id="nahBack" class="plain-nav" aria-label="بازگشت">←</button></div>
   <div class="actions game-submenu">
     <button id="botBtn" class="primary">🤖 تمرین با ربات</button>
     <button id="friendBtn" class="secondary">👥 بازی با دوست</button>
@@ -51,7 +51,7 @@
   <button id="friendBack" class="secondary full">بازگشت</button>
 </section>
 <section id="gamePanel" class="panel hidden">
-  <div class="game-head"><div><div class="eyebrow" id="gameMode">بازی دوستانه</div><h2 id="turnTitle">نوبت سبز</h2></div><button id="exitGame" class="icon-btn" aria-label="خروج">✕</button></div>
+  <div class="game-toolbar"><button id="exitGame" class="plain-nav" aria-label="بازگشت">← <span>بازگشت</span></button><div class="game-brand"><div class="game-brand-cactus">🌵</div><div class="game-brand-name">CACTUC</div><div class="game-brand-subtitle">نه‌رگک هراتی</div></div><button id="gameSettings" class="plain-nav" aria-label="تنظیمات">⚙️</button></div><div class="game-head"><span id="gameMode" class="game-mode-label">بازی دوستانه</span></div>
   <div class="players-line"><div class="player-chip"><img id="avatar0" alt=""><span id="name0">سبز</span><b id="greenCount">۹ مهره</b></div><div class="vs">VS</div><div class="player-chip"><img id="avatar1" alt=""><span id="name1">آبی</span><b id="blueCount">۹ مهره</b></div></div>
   <div id="boardWrap" class="board-wrap"><svg id="boardSvg" viewBox="0 0 700 700" role="img" aria-label="تخته نه‌رگک"></svg></div>
   <div class="game-bottom"><p id="gameMessage" class="notice">یک خانه خالی را انتخاب کن.</p><div class="personal-music"><span>موسیقی من</span><button id="musicPause" aria-label="توقف موسیقی">⏸</button><button id="musicPlay" aria-label="ادامه موسیقی">▶</button></div></div>
