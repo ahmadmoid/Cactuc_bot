@@ -38,6 +38,7 @@ $("botBtn").onclick=async()=>{try{stopPolling();stopMusic();gameMode="bot";const
 $("friendBtn").onclick=()=>{show("friendPanel");$("roomInfo").textContent="";$("inviteActions").classList.add("hidden");};
 function openSettings(){if(gameMode==="friend"&&sharedSettings){$("boardTheme").value=sharedSettings.board_theme;$("pieceTheme").value=sharedSettings.piece_theme;}else{$("boardTheme").value=prefs.board_theme;$("pieceTheme").value=prefs.piece_theme;}if(gameMode==="friend"&&sharedSettings&&roomRole!==0){$("hostThemeNote").textContent="ظاهر تخته و مهره‌ها توسط میزبان انتخاب می‌شود؛ موسیقی فقط برای خودت است.";$("boardTheme").disabled=true;$("pieceTheme").disabled=true;}else{$("hostThemeNote").textContent=gameMode==="friend"?"انتخاب میزبان برای هر دو بازیکن یکسان نمایش داده می‌شود.":"این تنظیمات فقط برای خودت ذخیره می‌شود.";$("boardTheme").disabled=false;$("pieceTheme").disabled=false;}show("settings");}
 $("settingsBtn2").onclick=openSettings;
+$("gameSettings").onclick=openSettings;
 $("nahRagakOpen").onclick=()=>show("nahRagakMenu");
 $("nahBack").onclick=()=>show("home");
 $("typingOpen").onclick=()=>{location.href="/static/typing/index.html";};
@@ -91,7 +92,7 @@ function drawBoard(){const svg=$("boardSvg");svg.innerHTML="";const ns="http://w
  const boardTheme=gameMode==="friend"&&sharedSettings?sharedSettings.board_theme:prefs.board_theme;$("boardWrap").className=`board-wrap theme-${boardTheme}`;
 }
 function setAvatar(id,url){const im=$(id);if(!url){im.removeAttribute("src");im.style.visibility="hidden";}else{im.src=url;im.style.visibility="visible";}}
-function render(){if(!state)return;players=state.names||players;$("turnTitle").textContent=state.phase==="finished"?"بازی تمام شد":`نوبت ${state.names[state.turn]}`;$("gameMessage").textContent=state.message;
+function render(){if(!state)return;players=state.names||players;const activeName=players[state.turn]||(gameMode==="bot"?"ربات کاکتوس":"بازیکن");$("gameMessage").textContent=state.phase==="finished"?"بازی تمام شد":`نوبت ${activeName} است.`;
  $("name0").textContent=players[0]||"سبز";$("name1").textContent=players[1]||"آبی";$("greenCount").textContent=`روی تخته: ${state.counts[0]} · باقی: ${9-state.placed[0]}`;$("blueCount").textContent=`روی تخته: ${state.counts[1]} · باقی: ${9-state.placed[1]}`;setAvatar("avatar0",avatars[0]);setAvatar("avatar1",avatars[1]);drawBoard();
  if(state.phase==="finished")showResult();}
 async function pointClick(i){if(!state||state.phase==="finished")return;if(gameMode==="friend"&&state.turn!==roomRole){$("gameMessage").textContent="هنوز نوبت تو نیست.";return;}const me=gameMode==="bot"?0:roomRole,p=state.board[i];
